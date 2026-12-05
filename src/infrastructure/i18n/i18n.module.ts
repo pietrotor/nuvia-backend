@@ -1,8 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 
 import { APPOINTMENT_NOTIFICATION_COPY_PORT } from '@domain/appointment-notifications/ports/appointment-notification-copy.port';
+import { VERIFICATION_CODE_COPY_PORT } from '@domain/auth/ports/verification-code-copy.port';
 import { AppointmentNotificationCopyAdapter } from './appointment-notification-copy.adapter';
 import { ClientReminderCopyAdapter } from './client-reminder-copy.adapter';
+import { VerificationCodeCopyAdapter } from './verification-code-copy.adapter';
 import { I18nService } from './i18n.service';
 import { CLIENT_REMINDER_COPY_PORT } from '@domain/reminders/ports/client-reminder-copy.port';
 
@@ -12,6 +14,7 @@ import { CLIENT_REMINDER_COPY_PORT } from '@domain/reminders/ports/client-remind
     I18nService,
     AppointmentNotificationCopyAdapter,
     ClientReminderCopyAdapter,
+    VerificationCodeCopyAdapter,
     {
       provide: APPOINTMENT_NOTIFICATION_COPY_PORT,
       useExisting: AppointmentNotificationCopyAdapter,
@@ -20,11 +23,16 @@ import { CLIENT_REMINDER_COPY_PORT } from '@domain/reminders/ports/client-remind
       provide: CLIENT_REMINDER_COPY_PORT,
       useExisting: ClientReminderCopyAdapter,
     },
+    {
+      provide: VERIFICATION_CODE_COPY_PORT,
+      useExisting: VerificationCodeCopyAdapter,
+    },
   ],
   exports: [
     I18nService,
     APPOINTMENT_NOTIFICATION_COPY_PORT,
     CLIENT_REMINDER_COPY_PORT,
+    VERIFICATION_CODE_COPY_PORT,
   ],
 })
 export class I18nModule {}

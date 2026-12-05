@@ -1,12 +1,15 @@
 import {
   circadianSlowdown,
   DEBOUNCE_FLOOR_MS,
+  DEBOUNCE_INCOMPLETE_SOFT_MAX_MS,
   DEBOUNCE_SOFT_MAX_MS,
   humanTypingDelayMs,
   NIGHT_SLOWDOWN,
   replyDebounceMs,
   TYPING_CHUNKING_THRESHOLD_MS,
 } from './human-pacing';
+import { MessageKind } from '@domain/conversations/entities/message.entity';
+import { ReplyPacing } from '@domain/business-config/entities/business-config.entity';
 
 function sample(draws: number, produce: () => number): number[] {
   return Array.from({ length: draws }, produce);
@@ -89,6 +92,80 @@ describe('replyDebounceMs', () => {
     expect(Math.min(...waits)).toBeGreaterThan(DEBOUNCE_FLOOR_MS);
     expect(Math.max(...waits)).toBeLessThan(DEBOUNCE_SOFT_MAX_MS);
     expect(new Set(waits).size).toBeGreaterThan(150);
+  });
+
+  it('waits longer for an incomplete opening than for a full question', () => {
+    const half = () => 0.5;
+
+    expect(
+      replyDebounceMs({
+        text: 'hola',
+        kind: MessageKind.TEXT,
+        random: half,
+      }),
+    ).toBeGreaterThan(
+      replyDebounceMs({
+        text: '¿cuánto cuesta la limpieza facial el viernes?',
+        kind: MessageKind.TEXT,
+        random: half,
+      }),
+    );
+  });
+
+  it('never lands on the incomplete ceiling itself', () => {
+    const waits = sample(500, () =>
+      replyDebounceMs({
+        text: 'hola',
+        kind: MessageKind.TEXT,
+      }),
+    );
+
+    expect(Math.max(...waits)).toBeLessThan(DEBOUNCE_INCOMPLETE_SOFT_MAX_MS);
+    expect(Math.min(...waits)).toBeGreaterThan(DEBOUNCE_FLOOR_MS);
+  });
+
+  it('stretches further when the previous gap was a burst', () => {
+    const half = () => 0.5;
+
+    expect(
+      replyDebounceMs({
+        text: 'hola',
+        kind: MessageKind.TEXT,
+        previousGapMs: 1_000,
+        random: half,
+      }),
+    ).toBeGreaterThan(
+      replyDebounceMs({
+        text: 'hola',
+        kind: MessageKind.TEXT,
+        previousGapMs: 30_000,
+        random: half,
+      }),
+    );
+  });
+
+  it('slows down at night and respects reply pacing', () => {
+    const half = () => 0.5;
+    const day = replyDebounceMs({
+      text: 'hola',
+      kind: MessageKind.TEXT,
+      random: half,
+    });
+    const night = replyDebounceMs({
+      text: 'hola',
+      kind: MessageKind.TEXT,
+      slowdown: NIGHT_SLOWDOWN,
+      random: half,
+    });
+    const patient = replyDebounceMs({
+      text: 'hola',
+      kind: MessageKind.TEXT,
+      pacing: ReplyPacing.PATIENT,
+      random: half,
+    });
+
+    expect(night).toBeGreaterThan(day);
+    expect(patient).toBeGreaterThan(day);
   });
 });
 

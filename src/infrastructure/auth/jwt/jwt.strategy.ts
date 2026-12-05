@@ -53,6 +53,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new SessionTenantMismatchError();
     }
 
+    // Password reset stamps passwordChangedAt; reject JWTs issued before that.
+    if (
+      user.passwordChangedAt &&
+      payload.iat !== undefined &&
+      payload.iat * 1000 < user.passwordChangedAt.getTime()
+    ) {
+      throw new SessionTenantMismatchError();
+    }
+
     if (user.tenantId) {
       const tenant = await this.tenantRepository.findById(user.tenantId);
 

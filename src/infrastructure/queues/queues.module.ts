@@ -9,18 +9,25 @@ import { AgentModule } from '@infrastructure/agent/agent.module';
 import { EnsureHumanAttentionLabelUseCase } from '@application/messaging/use-cases/ensure-human-attention-label.use-case';
 import { SyncConversationLabelUseCase } from '@application/conversations/use-cases/sync-conversation-label.use-case';
 import { EvolutionWebhookParser } from '@infrastructure/messaging/evolution-webhook.parser';
+import { DeliverVerificationCodeUseCase } from '@application/auth/use-cases/deliver-verification-code.use-case';
+import { SendPasswordChangedNoticeUseCase } from '@application/auth/use-cases/send-password-changed-notice.use-case';
+import { AUTH_DELIVERY_SCHEDULER_PORT } from '@domain/auth/ports/auth-delivery-scheduler.port';
 import {
   APPOINTMENT_NOTIFICATIONS_QUEUE,
   APPOINTMENT_REMINDERS_QUEUE,
+  AUTH_DELIVERY_QUEUE,
   INBOUND_MESSAGES_QUEUE,
 } from './queue.constants';
+import { BullAuthDeliverySchedulerAdapter } from './auth-delivery-scheduler.adapter';
 import { AppointmentNotificationsProcessor } from './processors/appointment-notifications.processor';
 import { AppointmentRemindersProcessor } from './processors/appointment-reminders.processor';
+import { AuthDeliveryProcessor } from './processors/auth-delivery.processor';
 import { InboundMessagesProcessor } from './processors/inbound-messages.processor';
 
 export { INBOUND_MESSAGES_QUEUE } from './queue.constants';
 export { APPOINTMENT_NOTIFICATIONS_QUEUE } from './queue.constants';
 export { APPOINTMENT_REMINDERS_QUEUE } from './queue.constants';
+export { AUTH_DELIVERY_QUEUE } from './queue.constants';
 
 @Global()
 @Module({
@@ -46,6 +53,7 @@ export { APPOINTMENT_REMINDERS_QUEUE } from './queue.constants';
       { name: INBOUND_MESSAGES_QUEUE },
       { name: APPOINTMENT_NOTIFICATIONS_QUEUE },
       { name: APPOINTMENT_REMINDERS_QUEUE },
+      { name: AUTH_DELIVERY_QUEUE },
     ),
   ],
   providers: [
@@ -53,9 +61,17 @@ export { APPOINTMENT_REMINDERS_QUEUE } from './queue.constants';
     InboundMessagesProcessor,
     AppointmentNotificationsProcessor,
     AppointmentRemindersProcessor,
+    AuthDeliveryProcessor,
+    DeliverVerificationCodeUseCase,
+    SendPasswordChangedNoticeUseCase,
+    BullAuthDeliverySchedulerAdapter,
+    {
+      provide: AUTH_DELIVERY_SCHEDULER_PORT,
+      useExisting: BullAuthDeliverySchedulerAdapter,
+    },
     SyncConversationLabelUseCase,
     EnsureHumanAttentionLabelUseCase,
   ],
-  exports: [BullModule, EvolutionWebhookParser],
+  exports: [BullModule, EvolutionWebhookParser, AUTH_DELIVERY_SCHEDULER_PORT],
 })
 export class QueuesModule {}

@@ -31,6 +31,7 @@ describe('InboundMessagesProcessor', () => {
         needsReply: true,
         conversationId: 'cv1',
         clientId: 'c1',
+        previousGapMs: 2_000,
       }),
     };
     const replyToConversation = { execute: jest.fn() };
@@ -47,6 +48,24 @@ describe('InboundMessagesProcessor', () => {
       userId: null,
       runWithTenant: jest.fn((_tenantId, fn) => fn()),
     };
+    const tenants = {
+      findById: jest.fn().mockResolvedValue({ timezone: 'America/La_Paz' }),
+    };
+    const businessConfigs = {
+      findByTenant: jest.fn().mockResolvedValue({
+        agentPolicy: { replyPacing: 'natural', typingAwareDebounce: false },
+      }),
+    };
+    const clock = { now: () => new Date('2026-08-04T15:00:00.000Z') };
+    const typingSignals = {
+      isComposing: jest.fn().mockResolvedValue(false),
+      markComposing: jest.fn(),
+      markPaused: jest.fn(),
+    };
+    const turnGate = {
+      tryAcquire: jest.fn().mockResolvedValue('token'),
+      release: jest.fn().mockResolvedValue(undefined),
+    };
 
     return {
       processor: new InboundMessagesProcessor(
@@ -57,13 +76,20 @@ describe('InboundMessagesProcessor', () => {
         syncConversationLabel as unknown as SyncConversationLabelUseCase,
         ensureHumanAttentionLabel as unknown as EnsureHumanAttentionLabelUseCase,
         captureDepositReceipt as unknown as CaptureInboundDepositReceiptUseCase,
-        tenantContext,
+        tenantContext as never,
+        tenants as never,
+        businessConfigs as never,
+        clock as never,
+        typingSignals as never,
+        turnGate as never,
         queue as Queue,
       ),
       recordInboundMessage,
       handleNotificationCommand,
       parser,
       captureDepositReceipt,
+      turnGate,
+      replyToConversation,
     };
   };
 
@@ -221,5 +247,32 @@ describe('InboundMessagesProcessor', () => {
       expect.objectContaining({ providerMessageId: 'wamid.receipt' }),
       expect.any(Object),
     );
+  });
+
+  it('holds the conversation lock while a reply runs', async () => {
+    const queue = {
+      getJob: jest.fn().mockResolvedValue(undefined),
+      add: jest.fn(),
+    };
+    const built = buildProcessor(queue);
+    const replyJob = {
+      name: CONVERSATION_REPLY_JOB,
+      data: {
+        tenantId: 't1',
+        conversationId: 'cv1',
+        clientId: 'c1',
+        clientPhoneE164: '+59170000001',
+        providerMessageId: 'wamid.1',
+      },
+      token: 'job-token',
+      updateData: jest.fn(),
+      moveToDelayed: jest.fn(),
+    } as unknown as Job<ConversationReplyJob>;
+
+    await built.processor.process(replyJob);
+
+    expect(built.turnGate.tryAcquire).toHaveBeenCalledWith('t1', 'cv1');
+    expect(built.replyToConversation.execute).toHaveBeenCalled();
+    expect(built.turnGate.release).toHaveBeenCalledWith('t1', 'cv1', 'token');
   });
 });

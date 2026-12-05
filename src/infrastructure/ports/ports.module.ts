@@ -4,11 +4,14 @@ import { LLM_PORT } from '@domain/agent/ports/llm.port';
 import { CHAT_LABEL_PORT } from '@domain/messaging/ports/chat-label.port';
 import { MESSAGING_PORT } from '@domain/messaging/ports/messaging.port';
 import { OUTBOUND_SAFETY_PORT } from '@domain/messaging/ports/outbound-safety.port';
+import { TYPING_SIGNAL_PORT } from '@domain/messaging/ports/typing-signal.port';
 import { WHATSAPP_SESSION_PORT } from '@domain/messaging/ports/whatsapp-session.port';
 import { OBJECT_STORAGE_PORT } from '@domain/storage/ports/object-storage.port';
 import { RUNTIME_ENVIRONMENT_PORT } from '@domain/common/ports/runtime-environment.port';
 import { CLOCK_PORT } from '@domain/common/ports/clock.port';
 import { RECEIPT_IMAGE_CLASSIFIER_PORT } from '@domain/deposits/ports/receipt-image-classifier.port';
+import { EMAIL_PORT } from '@domain/notifications/ports/email.port';
+import { VERIFICATION_CODE_DELIVERY_PORT } from '@domain/auth/ports/verification-code-delivery.port';
 
 import { OpenAiCompatibleLlmAdapter } from '../llm/openai-compatible-llm.adapter';
 import { OpenRouterLlmAdapter } from '../llm/openrouter-llm.adapter';
@@ -28,8 +31,14 @@ import {
   GatedMessagingAdapter,
 } from '../messaging/gated-messaging.adapter';
 import { OutboundSafetyGate } from '../messaging/outbound-safety.gate';
+import { ConversationTurnGate } from '../messaging/conversation-turn.gate';
+import { RedisTypingSignalAdapter } from '../messaging/redis-typing-signal.adapter';
 import { RedisModule } from '../redis/redis.module';
 import { TesseractReceiptImageClassifierAdapter } from '../ocr/tesseract-receipt-image-classifier.adapter';
+import { ConsoleEmailAdapter } from '../email/console-email.adapter';
+import { ResendEmailAdapter } from '../email/resend-email.adapter';
+import { ConfiguredEmailAdapter } from '../email/configured-email.adapter';
+import { ChannelRoutingVerificationCodeDeliveryAdapter } from '../verification/channel-routing-verification-code-delivery.adapter';
 
 @Global()
 @Module({
@@ -45,11 +54,14 @@ import { TesseractReceiptImageClassifierAdapter } from '../ocr/tesseract-receipt
     ConfiguredObjectStorageAdapter,
     EvolutionMessagingAdapter,
     OutboundSafetyGate,
+    ConversationTurnGate,
+    RedisTypingSignalAdapter,
     {
       provide: EVOLUTION_MESSAGING_ADAPTER,
       useExisting: EvolutionMessagingAdapter,
     },
     { provide: OUTBOUND_SAFETY_PORT, useExisting: OutboundSafetyGate },
+    { provide: TYPING_SIGNAL_PORT, useExisting: RedisTypingSignalAdapter },
     { provide: MESSAGING_PORT, useClass: GatedMessagingAdapter },
     { provide: CHAT_LABEL_PORT, useClass: EvolutionChatLabelAdapter },
     { provide: WHATSAPP_SESSION_PORT, useClass: EvolutionSessionAdapter },
@@ -67,10 +79,21 @@ import { TesseractReceiptImageClassifierAdapter } from '../ocr/tesseract-receipt
       provide: RECEIPT_IMAGE_CLASSIFIER_PORT,
       useClass: TesseractReceiptImageClassifierAdapter,
     },
+    ConsoleEmailAdapter,
+    ResendEmailAdapter,
+    ConfiguredEmailAdapter,
+    { provide: EMAIL_PORT, useExisting: ConfiguredEmailAdapter },
+    ChannelRoutingVerificationCodeDeliveryAdapter,
+    {
+      provide: VERIFICATION_CODE_DELIVERY_PORT,
+      useExisting: ChannelRoutingVerificationCodeDeliveryAdapter,
+    },
   ],
   exports: [
     MESSAGING_PORT,
     OUTBOUND_SAFETY_PORT,
+    TYPING_SIGNAL_PORT,
+    ConversationTurnGate,
     CHAT_LABEL_PORT,
     WHATSAPP_SESSION_PORT,
     LLM_PORT,
@@ -78,6 +101,8 @@ import { TesseractReceiptImageClassifierAdapter } from '../ocr/tesseract-receipt
     RUNTIME_ENVIRONMENT_PORT,
     CLOCK_PORT,
     RECEIPT_IMAGE_CLASSIFIER_PORT,
+    EMAIL_PORT,
+    VERIFICATION_CODE_DELIVERY_PORT,
   ],
 })
 export class PortsModule {}

@@ -10,11 +10,12 @@ export interface UserProps {
   role: Role;
   isActive: boolean;
   phone?: string | null;
+  passwordChangedAt?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
-export type PublicUser = Omit<UserProps, 'password'>;
+export type PublicUser = Omit<UserProps, 'password' | 'passwordChangedAt'>;
 
 export class User {
   public readonly id: string;
@@ -26,6 +27,7 @@ export class User {
   public readonly role: Role;
   public readonly isActive: boolean;
   public readonly phone: string | null;
+  public readonly passwordChangedAt: Date | null;
   public readonly createdAt?: Date;
   public readonly updatedAt?: Date;
 
@@ -39,6 +41,7 @@ export class User {
     this.role = props.role;
     this.isActive = props.isActive;
     this.phone = props.phone ?? null;
+    this.passwordChangedAt = props.passwordChangedAt ?? null;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }

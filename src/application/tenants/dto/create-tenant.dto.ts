@@ -11,6 +11,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERN,
+} from '@application/common/dto/password.constraints';
 import { DEFAULT_COUNTRY_CODE } from '@domain/common/value-objects/country-code.vo';
 import { BusinessCategory } from '@domain/business-config/value-objects/business-category.vo';
 
@@ -26,7 +31,9 @@ export class TenantOwnerDto {
 
   @ApiProperty({ example: 'Secreta123' })
   @IsString()
-  @MinLength(8)
+  @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  @Matches(PASSWORD_PATTERN)
   password: string;
 
   @ApiProperty({ example: '71234567', required: false })

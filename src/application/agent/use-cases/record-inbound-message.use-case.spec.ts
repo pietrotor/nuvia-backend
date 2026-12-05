@@ -11,10 +11,13 @@ import { MessageRepository } from '@domain/conversations/repositories/message.re
 import { RecordInboundMessageUseCase } from './record-inbound-message.use-case';
 
 const now = new Date('2026-08-04T15:00:00.000Z');
+const earlier = new Date('2026-08-04T14:59:55.000Z');
 
 describe('RecordInboundMessageUseCase', () => {
   let clients: jest.Mocked<Pick<ClientRepository, 'findOrCreate'>>;
-  let conversations: jest.Mocked<Pick<ConversationRepository, 'findOrCreate'>>;
+  let conversations: jest.Mocked<
+    Pick<ConversationRepository, 'findOrCreate' | 'findByClientPhone'>
+  >;
   let messages: jest.Mocked<
     Pick<MessageRepository, 'recordIfNew' | 'hasReplyTo'>
   >;
@@ -33,6 +36,18 @@ describe('RecordInboundMessageUseCase', () => {
       ),
     };
     conversations = {
+      findByClientPhone: jest.fn().mockResolvedValue(
+        new Conversation({
+          id: 'cv1',
+          tenantId: 't1',
+          clientId: 'c1',
+          clientPhoneE164: '+59170000001',
+          botPaused: false,
+          botPausedAt: null,
+          handoffReason: null,
+          lastActivityAt: earlier,
+        }),
+      ),
       findOrCreate: jest.fn().mockResolvedValue(
         new Conversation({
           id: 'cv1',
@@ -84,6 +99,7 @@ describe('RecordInboundMessageUseCase', () => {
       clientId: 'c1',
       conversationId: 'cv1',
       needsReply: true,
+      previousGapMs: 5_000,
     });
     expect(messages.recordIfNew).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -91,6 +107,14 @@ describe('RecordInboundMessageUseCase', () => {
         providerMessageId: 'wamid.in',
         direction: MessageDirection.INBOUND,
       }),
+    );
+  });
+
+  it('reports a null gap on the first message of a conversation', async () => {
+    conversations.findByClientPhone.mockResolvedValue(null);
+
+    await expect(useCase.execute(input)).resolves.toEqual(
+      expect.objectContaining({ previousGapMs: null }),
     );
   });
 

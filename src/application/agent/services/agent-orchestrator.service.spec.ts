@@ -123,6 +123,7 @@ describe('AgentOrchestrator', () => {
       text: 'Tenemos limpieza facial a Bs 120.',
       promptFingerprint: 'rev1.esthetics.abcd1234',
       followUps: [],
+      committedMutation: false,
     });
 
     expect(tool.execute).toHaveBeenCalledWith(
@@ -173,6 +174,75 @@ describe('AgentOrchestrator', () => {
       (message) => message.role === 'assistant',
     );
     expect(assistantMessage?.content).toBe('Tenemos limpieza facial.');
+  });
+
+  describe('when the history ends on an outbound row (auto-resume bridge)', () => {
+    const bridge = new Message({
+      id: 'message-bridge',
+      tenantId: 'tenant-id',
+      conversationId: 'conversation-id',
+      providerMessageId: 'provider-bridge',
+      inReplyToProviderMessageId: null,
+      direction: MessageDirection.OUTBOUND,
+      kind: MessageKind.TEXT,
+      content: AgentOutboundCopy.handoffAutoResumeBridge('Vale'),
+      occurredAt: new Date(),
+    });
+
+    // Gemini 3.x rejects a transcript whose last entry is an assistant turn.
+    function geminiLikeLlm(): jest.Mocked<LlmPort> {
+      return {
+        chat: jest.fn().mockImplementation(({ messages }) => {
+          if (messages.at(-1)?.role === 'assistant') {
+            throw new Error(
+              'HTTP 400: the last message must be a user or tool message',
+            );
+          }
+          return Promise.resolve({ content: 'Claro.', toolCalls: [] });
+        }),
+      };
+    }
+
+    it('answers instead of failing with a provider error', async () => {
+      const llm = geminiLikeLlm();
+
+      await expect(
+        buildOrchestrator(llm).respond([...history, bridge], context, trigger),
+      ).resolves.toMatchObject({ text: 'Claro.' });
+    });
+
+    it('keeps the bridge visible to the model and ends on the client turn', async () => {
+      const llm = geminiLikeLlm();
+
+      await buildOrchestrator(llm).respond(
+        [...history, bridge],
+        context,
+        trigger,
+      );
+
+      const sent = llm.chat.mock.calls[0][0].messages.filter(
+        (message) => message.role !== 'system',
+      );
+      expect(sent.map((message) => message.role)).toEqual([
+        'assistant',
+        'user',
+      ]);
+      expect(sent[0].content).toBe(bridge.content);
+      expect(sent[1].content).toBe('¿Qué servicios tienen?');
+    });
+
+    it('leaves a normal turn exactly as stored', async () => {
+      const llm = geminiLikeLlm();
+
+      await buildOrchestrator(llm).respond(history, context, trigger);
+
+      const sent = llm.chat.mock.calls[0][0].messages.filter(
+        (message) => message.role !== 'system',
+      );
+      expect(sent).toEqual([
+        { role: 'user', content: '¿Qué servicios tienen?' },
+      ]);
+    });
   });
 
   it('shows the client quote and the linked appointment of a quoted QR', async () => {
@@ -834,6 +904,7 @@ describe('AgentOrchestrator', () => {
       text: 'Hola',
       promptFingerprint: 'fp',
       followUps: [],
+      committedMutation: false,
     });
     expect(save).toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalled();

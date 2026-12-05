@@ -38,6 +38,11 @@ describe('WhatsAppWebhookController', () => {
       queue,
       notificationQueue,
       { parseStatusUpdates: jest.fn().mockReturnValue([]) } as never,
+      {
+        markComposing: jest.fn(),
+        markPaused: jest.fn(),
+        isComposing: jest.fn(),
+      } as never,
     );
   });
 
@@ -169,6 +174,11 @@ describe('WhatsAppWebhookController', () => {
       queue,
       notificationQueue,
       parser as never,
+      {
+        markComposing: jest.fn(),
+        markPaused: jest.fn(),
+        isComposing: jest.fn(),
+      } as never,
     );
 
     await controller.handle('shared-secret', {

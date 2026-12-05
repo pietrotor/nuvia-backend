@@ -109,16 +109,19 @@ export class ReplyToConversationUseCase {
     );
     if (!conversation) return;
 
+    if (!(await this.stillCurrentTurn(input))) {
+      await this.recordSkip(input, null, 'skipped_superseded');
+      return;
+    }
+
     let history = await this.messages.findRecent(conversation.id, HISTORY_SIZE);
-    const trigger = this.lastInbound(history);
-    // The client kept writing after this message: the job queued for her last
-    // one answers the whole burst, so this job steps aside.
-    if (!trigger || trigger.providerMessageId !== input.providerMessageId) {
-      await this.recordSkip(
-        input,
-        trigger?.content ?? null,
-        'skipped_superseded',
-      );
+    const trigger = history.find(
+      (message) =>
+        message.direction === MessageDirection.INBOUND &&
+        message.providerMessageId === input.providerMessageId,
+    );
+    if (!trigger) {
+      await this.recordSkip(input, null, 'skipped_superseded');
       return;
     }
 
@@ -163,7 +166,8 @@ export class ReplyToConversationUseCase {
     }
 
     const slowdown = await this.circadianSlowdown(input.tenantId);
-    let waitingSince = this.clock.now();
+    // Count the debounce wait the client already spent, not only LLM think time.
+    let waitingSince = trigger.occurredAt;
     await this.showReading(input);
 
     if (conversation.botPaused) {
@@ -185,6 +189,7 @@ export class ReplyToConversationUseCase {
         // Only one message may claim to answer the inbound one, and that is the
         // answer below: it is what tells a retried job to stand down.
         inReplyTo: null,
+        requireCurrentTurn: false,
       });
       // The bridge is part of what the agent said, and the wait for the real
       // answer starts once the client has read it.
@@ -196,6 +201,8 @@ export class ReplyToConversationUseCase {
       text: string;
       promptFingerprint: string | null;
       followUps: AgentFollowUp[];
+      committedMutation: boolean;
+      abortedSuperseded?: boolean;
     };
     try {
       if (
@@ -215,6 +222,7 @@ export class ReplyToConversationUseCase {
             conversationId: conversation.id,
             clientId: input.clientId,
             clientPhoneE164: input.clientPhoneE164,
+            isSuperseded: async () => !(await this.stillCurrentTurn(input)),
           },
           {
             providerMessageId: input.providerMessageId,
@@ -236,6 +244,16 @@ export class ReplyToConversationUseCase {
       return;
     }
 
+    if (answer.abortedSuperseded && !answer.committedMutation) {
+      // The orchestrator already persisted the aborted_superseded trace.
+      return;
+    }
+
+    if (!answer.committedMutation && !(await this.stillCurrentTurn(input))) {
+      await this.recordSkip(input, trigger.content, 'aborted_superseded');
+      return;
+    }
+
     await this.send({
       conversationId: conversation.id,
       input,
@@ -244,6 +262,7 @@ export class ReplyToConversationUseCase {
       waitingSince,
       slowdown,
       inReplyTo: input.providerMessageId,
+      requireCurrentTurn: !answer.committedMutation,
     });
 
     for (const followUp of answer.followUps) {
@@ -254,6 +273,13 @@ export class ReplyToConversationUseCase {
         slowdown,
       });
     }
+  }
+
+  private async stillCurrentTurn(
+    input: ReplyToConversationInput,
+  ): Promise<boolean> {
+    const last = await this.messages.lastInbound(input.conversationId);
+    return last?.providerMessageId === input.providerMessageId;
   }
 
   private greetingShortCircuitEnabled(): boolean {
@@ -289,12 +315,14 @@ export class ReplyToConversationUseCase {
     text: string;
     promptFingerprint: null;
     followUps: AgentFollowUp[];
+    committedMutation: false;
   }> {
     await this.recordSkip(input, inboundText, 'short_circuit_greeting');
     return {
       text: greetingReply(agentName),
       promptFingerprint: null,
       followUps: [],
+      committedMutation: false,
     };
   }
 
@@ -350,6 +378,7 @@ export class ReplyToConversationUseCase {
       waitingSince: params.waitingSince,
       slowdown: params.slowdown,
       inReplyTo: params.input.providerMessageId,
+      requireCurrentTurn: false,
     });
   }
 
@@ -360,12 +389,14 @@ export class ReplyToConversationUseCase {
     text: string;
     promptFingerprint: null;
     followUps: AgentFollowUp[];
+    committedMutation: false;
   }> {
     await this.recordSkip(input, inboundText, 'skipped_non_text');
     return {
       text: AgentOutboundCopy.nonTextInbound,
       promptFingerprint: null,
       followUps: [],
+      committedMutation: false,
     };
   }
 
@@ -376,6 +407,7 @@ export class ReplyToConversationUseCase {
       | 'skipped_paused'
       | 'skipped_quota'
       | 'skipped_superseded'
+      | 'aborted_superseded'
       | 'skipped_non_text'
       | 'short_circuit_greeting',
   ): Promise<void> {
@@ -407,7 +439,16 @@ export class ReplyToConversationUseCase {
     waitingSince: Date;
     slowdown: number;
     inReplyTo: string | null;
+    requireCurrentTurn: boolean;
   }): Promise<void> {
+    if (
+      params.requireCurrentTurn &&
+      !(await this.stillCurrentTurn(params.input))
+    ) {
+      await this.recordSkip(params.input, null, 'aborted_superseded');
+      return;
+    }
+
     const text = toWhatsAppText(params.text);
     const sent = await this.messaging.sendText({
       tenantId: params.input.tenantId,
@@ -462,12 +503,6 @@ export class ReplyToConversationUseCase {
         durationMs: THINKING_INDICATOR_MS,
       })
       .catch((error: unknown) => this.warn('typing indicator', error));
-  }
-
-  private lastInbound(history: Message[]): Message | undefined {
-    return history
-      .filter((message) => message.direction === MessageDirection.INBOUND)
-      .at(-1);
   }
 
   private imageHasTextContext(trigger: Message, history: Message[]): boolean {
@@ -553,6 +588,7 @@ export class ReplyToConversationUseCase {
         waitingSince: params.waitingSince,
         slowdown: params.slowdown,
         inReplyTo: null,
+        requireCurrentTurn: false,
       });
     } catch (error) {
       this.warn('correction for the deposit QR that never went out', error);

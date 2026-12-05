@@ -12,6 +12,9 @@ export interface AgentContext {
   // Null when the tenant has multiple active branches and none is pinned yet.
   branchId: string | null;
   quotedProviderMessageId?: string | null;
+  // Provided by the reply use case: the orchestrator asks between tool rounds so a
+  // burst that landed mid-turn does not burn the remaining LLM calls.
+  isSuperseded?: () => Promise<boolean>;
 }
 
 // What the caller knows before the orchestrator resolves timezone and branch.

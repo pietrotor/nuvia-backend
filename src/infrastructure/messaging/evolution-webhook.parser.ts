@@ -18,6 +18,11 @@ export interface ParsedMessageStatus {
   statusCode: number | null;
 }
 
+export interface ParsedPresenceUpdate {
+  clientPhoneE164: string;
+  presence: 'composing' | 'recording' | 'paused' | 'available' | 'unavailable';
+}
+
 @Injectable()
 export class EvolutionWebhookParser {
   parse(payload: unknown): ParsedInboundMessage | null {
@@ -107,6 +112,59 @@ export class EvolutionWebhookParser {
         },
       ];
     });
+  }
+
+  parsePresenceUpdate(payload: unknown): ParsedPresenceUpdate | null {
+    if (!this.isRecord(payload)) return null;
+    const data = this.isRecord(payload.data) ? payload.data : null;
+    if (!data) return null;
+
+    const chatJid =
+      (typeof data.id === 'string' && data.id) ||
+      (typeof data.remoteJid === 'string' && data.remoteJid) ||
+      null;
+    if (
+      !chatJid ||
+      chatJid.includes('@g.us') ||
+      chatJid === 'status@broadcast'
+    ) {
+      return null;
+    }
+
+    const phone = chatJid.split('@')[0]?.replace(/\D/g, '');
+    if (!phone) return null;
+
+    const presences = this.isRecord(data.presences) ? data.presences : null;
+    const entry =
+      (presences && this.isRecord(presences[chatJid])
+        ? presences[chatJid]
+        : null) ??
+      (presences
+        ? Object.values(presences).find((value) => this.isRecord(value))
+        : null);
+    const raw =
+      (this.isRecord(entry) &&
+        typeof entry.lastKnownPresence === 'string' &&
+        entry.lastKnownPresence) ||
+      (typeof data.presence === 'string' && data.presence) ||
+      null;
+    if (!raw) return null;
+
+    const presence = raw.toLowerCase();
+    if (
+      presence !== 'composing' &&
+      presence !== 'recording' &&
+      presence !== 'paused' &&
+      presence !== 'available' &&
+      presence !== 'unavailable'
+    ) {
+      return null;
+    }
+
+    return {
+      clientPhoneE164: `+${phone}`,
+      presence,
+    };
   }
 
   private resolveKind(messageType: unknown): MessageKind {

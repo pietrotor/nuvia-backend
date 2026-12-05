@@ -85,6 +85,22 @@ export class DrizzleMessageRepository
     return Boolean(row);
   }
 
+  async lastInbound(conversationId: string): Promise<Message | null> {
+    const [row] = await this.drizzle.db
+      .select()
+      .from(messages)
+      .where(
+        and(
+          eq(messages.tenantId, this.tenantId),
+          eq(messages.conversationId, conversationId),
+          eq(messages.direction, MessageDirection.INBOUND),
+        ),
+      )
+      .orderBy(desc(messages.occurredAt))
+      .limit(1);
+    return row ? MessageMapper.toDomain(row) : null;
+  }
+
   async findByProviderMessageId(
     providerMessageId: string,
   ): Promise<Message | null> {

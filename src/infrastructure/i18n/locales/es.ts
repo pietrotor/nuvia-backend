@@ -18,6 +18,14 @@ export const es: Record<ErrorCode, string> = {
     'El negocio necesita al menos un propietario. Asigná otro antes de cambiar este rol.',
   [ErrorCode.SUPERADMIN_CANNOT_BELONG_TO_TENANT]:
     'Un superadmin no puede pertenecer a un negocio.',
+  [ErrorCode.CURRENT_PASSWORD_INCORRECT]:
+    'La contraseña actual no es correcta.',
+  [ErrorCode.INVALID_VERIFICATION_CODE]:
+    'El código no es válido o ya venció. Pedí uno nuevo.',
+  [ErrorCode.VERIFICATION_CODE_ATTEMPTS_EXCEEDED]:
+    'Agotaste los intentos con este código. Pedí uno nuevo.',
+  [ErrorCode.INVALID_PASSWORD_RESET_TOKEN]:
+    'El enlace para cambiar la contraseña ya no es válido. Empezá de nuevo.',
 
   [ErrorCode.VALIDATION_FAILED]: 'Revisá los datos enviados.',
   [ErrorCode.PAYLOAD_TOO_LARGE]: 'El archivo que enviaste es demasiado grande.',

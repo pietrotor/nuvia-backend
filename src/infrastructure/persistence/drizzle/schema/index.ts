@@ -1,6 +1,7 @@
 export * from './tenant.schema';
 export * from './professional.schema';
 export * from './user.schema';
+export * from './verification-code.schema';
 export * from './audit-log.schema';
 export * from './currency.schema';
 export * from './business-config.schema';

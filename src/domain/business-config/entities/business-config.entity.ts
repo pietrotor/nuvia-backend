@@ -27,6 +27,12 @@ export enum EmojiPolicy {
   EXPRESSIVE = 'expressive',
 }
 
+export enum ReplyPacing {
+  SNAPPY = 'snappy',
+  NATURAL = 'natural',
+  PATIENT = 'patient',
+}
+
 export const DEFAULT_HUMAN_ATTENTION_LABEL_NAME = 'Requiere atención humana';
 
 export interface AgentPolicy {
@@ -42,6 +48,11 @@ export interface AgentPolicy {
   humanAttentionLabelSync: boolean;
   // Owner-facing text of that label. Configurable so each business can word it.
   humanAttentionLabelName: string;
+  // Multiplier for the inbound reply debounce. No UI in V1: tune per tenant in DB.
+  replyPacing: ReplyPacing;
+  // When on, a delayed reply may wait longer while the client is composing
+  // (PRESENCE_UPDATE). Opt-in: Baileys presence is best-effort.
+  typingAwareDebounce: boolean;
 }
 
 export const DEFAULT_AGENT_POLICY: AgentPolicy = {
@@ -50,6 +61,8 @@ export const DEFAULT_AGENT_POLICY: AgentPolicy = {
   businessNotes: null,
   humanAttentionLabelSync: false,
   humanAttentionLabelName: DEFAULT_HUMAN_ATTENTION_LABEL_NAME,
+  replyPacing: ReplyPacing.NATURAL,
+  typingAwareDebounce: false,
 };
 
 export interface DayHours {

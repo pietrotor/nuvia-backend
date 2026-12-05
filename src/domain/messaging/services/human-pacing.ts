@@ -1,5 +1,9 @@
 import { DateTime } from 'luxon';
 
+import { ReplyPacing } from '@domain/business-config/entities/business-config.entity';
+import { MessageKind } from '@domain/conversations/entities/message.entity';
+import { looksIncomplete } from '@domain/conversations/services/message-completeness';
+
 // How long the agent takes to read, think and type. Two rules shape every number
 // here. It must never answer at a speed no person could type, and it must never
 // answer twice at the same speed — including at the edges: a delay that lands on
@@ -23,12 +27,26 @@ export const TYPING_CLOSING_SOFT_MAX_MS = 3_000;
 // What the two ceilings above add up to, and therefore the wait no draw reaches.
 export const TYPING_CHUNKING_THRESHOLD_MS = 20_000;
 
-// Short enough that a client who wrote once is not left hanging, long enough to
-// catch the second and third message of a burst.
+// Complete messages: short enough that a client who wrote once is not left
+// hanging, long enough to catch the second and third message of a burst.
 export const DEBOUNCE_FLOOR_MS = 1_500;
 export const DEBOUNCE_MEDIAN_MS = 1_500;
 export const DEBOUNCE_SPREAD = 0.35;
 export const DEBOUNCE_SOFT_MAX_MS = 6_000;
+// Incomplete messages ("hola", "una consulta"): stretch so the real request
+// lands before the LLM starts. Soft max stays under the PRD ~10s perceived
+// budget once typing delay discounts this wait.
+export const DEBOUNCE_INCOMPLETE_MEDIAN_MS = 6_000;
+export const DEBOUNCE_INCOMPLETE_SOFT_MAX_MS = 12_000;
+// Gaps shorter than this mean the client was already mid-burst.
+export const DEBOUNCE_BURST_GAP_MS = 5_000;
+export const DEBOUNCE_BURST_MULTIPLIER = 1.35;
+
+export const REPLY_PACING_MULTIPLIER: Record<ReplyPacing, number> = {
+  [ReplyPacing.SNAPPY]: 0.7,
+  [ReplyPacing.NATURAL]: 1,
+  [ReplyPacing.PATIENT]: 1.4,
+};
 
 // R4: esthetics centres live around 09:00–21:00 local time. Nuvi still answers
 // at night — that is the product — but not at the same pace as at midday.
@@ -44,6 +62,15 @@ export interface HumanTypingDelayInput {
   // which counts towards the delay instead of adding to it.
   elapsedMs?: number;
   slowdown?: number;
+  random?: () => number;
+}
+
+export interface ReplyDebounceInput {
+  text?: string | null;
+  kind?: MessageKind;
+  previousGapMs?: number | null;
+  slowdown?: number;
+  pacing?: ReplyPacing;
   random?: () => number;
 }
 
@@ -70,12 +97,46 @@ export function humanTypingDelayMs({
   return Math.round(closing + Math.max(0, target - Math.max(0, elapsedMs)));
 }
 
-export function replyDebounceMs(random: () => number = Math.random): number {
+export function replyDebounceMs(
+  input: ReplyDebounceInput | (() => number) = {},
+): number {
+  // Legacy call site: replyDebounceMs(Math.random) / replyDebounceMs().
+  const options: ReplyDebounceInput =
+    typeof input === 'function' ? { random: input } : input;
+  const {
+    previousGapMs = null,
+    slowdown = 1,
+    pacing = ReplyPacing.NATURAL,
+    random = Math.random,
+  } = options;
+  // No content signal means "complete": used by tests and any caller that has
+  // not classified the inbound yet. Missing text on a TEXT kind would otherwise
+  // always look incomplete.
+  const incomplete =
+    'text' in options || 'kind' in options
+      ? looksIncomplete(options.text ?? null, options.kind ?? MessageKind.TEXT)
+      : false;
+  const median = incomplete
+    ? DEBOUNCE_INCOMPLETE_MEDIAN_MS
+    : DEBOUNCE_MEDIAN_MS;
+  const softMax = incomplete
+    ? DEBOUNCE_INCOMPLETE_SOFT_MAX_MS
+    : DEBOUNCE_SOFT_MAX_MS;
+  const burst =
+    previousGapMs != null && previousGapMs < DEBOUNCE_BURST_GAP_MS
+      ? DEBOUNCE_BURST_MULTIPLIER
+      : 1;
+  const pacingMultiplier = REPLY_PACING_MULTIPLIER[pacing] ?? 1;
+  const scaledMedian = median * slowdown * burst * pacingMultiplier;
+  // Floors and ceilings stay absolute so a nocturnal incomplete wait does not
+  // push past the typing-discount budget into a hang.
+  const scaledMax = softMax * Math.min(slowdown, 1.5) * pacingMultiplier;
+
   return Math.round(
     DEBOUNCE_FLOOR_MS +
       softCap(
-        logNormal(DEBOUNCE_MEDIAN_MS, DEBOUNCE_SPREAD, random),
-        DEBOUNCE_SOFT_MAX_MS - DEBOUNCE_FLOOR_MS,
+        logNormal(scaledMedian, DEBOUNCE_SPREAD, random),
+        Math.max(scaledMax - DEBOUNCE_FLOOR_MS, DEBOUNCE_SOFT_MAX_MS),
       ),
   );
 }

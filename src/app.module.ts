@@ -2,8 +2,9 @@ import { join } from 'path';
 
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { LoggerModule } from '@infrastructure/logger/logger.module';
 import { I18nModule } from '@infrastructure/i18n/i18n.module';
@@ -44,6 +45,14 @@ import { SubscriptionsHttpModule } from '@interface/http/subscriptions/subscript
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
 
+    ThrottlerModule.forRoot([
+      {
+        // Loose global default; auth public routes tighten with @Throttle.
+        ttl: 60_000,
+        limit: 120,
+      },
+    ]),
+
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),
     }),
@@ -83,7 +92,10 @@ import { SubscriptionsHttpModule } from '@interface/http/subscriptions/subscript
     EventsModule,
     SubscriptionsHttpModule,
   ],
-  providers: [{ provide: APP_FILTER, useClass: DomainExceptionFilter }],
+  providers: [
+    { provide: APP_FILTER, useClass: DomainExceptionFilter },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

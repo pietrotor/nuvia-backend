@@ -26,6 +26,7 @@ export const agentTraceOutcomeEnum = pgEnum('agent_trace_outcome', [
   'skipped_paused',
   'skipped_quota',
   'skipped_superseded',
+  'aborted_superseded',
   'skipped_non_text',
   'short_circuit_greeting',
 ]);

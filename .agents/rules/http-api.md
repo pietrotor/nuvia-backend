@@ -35,9 +35,9 @@ el `message` de un error, y ese viene del catálogo de i18n — ver [errors.md](
 
 ## Auth por defecto
 
-**Todo endpoint declara auth explícitamente.** Un endpoint sin `@Auth()` solo se justifica en: login, el
-seed de desarrollo, la página pública de reservas (booking page) y webhooks de WhatsApp (con verificación
-de firma).
+**Todo endpoint declara auth explícitamente.** Un endpoint sin `@Auth()` solo se justifica en: login,
+password-reset (`/auth/password-reset/*`), el seed de desarrollo, la página pública de reservas
+(booking page) y webhooks de WhatsApp (con verificación de firma).
 
 `@Auth(...roles)` recibe la lista completa de roles habilitados: `superadmin` no hereda permisos de tenant.
 Un endpoint de configuración lleva `@Auth(Role.OWNER)`. Ver [multi-tenancy.md](multi-tenancy.md).

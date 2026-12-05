@@ -32,6 +32,9 @@ export interface RecordedInboundMessage {
   clientId: string;
   conversationId: string;
   needsReply: boolean;
+  // Gap since the conversation's previous activity, before this message updated it.
+  // Null on the very first message of a conversation.
+  previousGapMs: number | null;
 }
 
 // Storing the message is kept apart from answering it so the conversation is
@@ -55,6 +58,15 @@ export class RecordInboundMessageUseCase {
       phoneE164: input.clientPhoneE164,
       whatsappProfileName: input.clientName,
     });
+    const existing = await this.conversations.findByClientPhone(
+      input.clientPhoneE164,
+    );
+    const previousGapMs = existing
+      ? Math.max(
+          0,
+          input.occurredAt.getTime() - existing.lastActivityAt.getTime(),
+        )
+      : null;
     const conversation = await this.conversations.findOrCreate({
       clientId: client.id,
       clientPhoneE164: input.clientPhoneE164,
@@ -73,6 +85,7 @@ export class RecordInboundMessageUseCase {
     return {
       clientId: client.id,
       conversationId: conversation.id,
+      previousGapMs,
       // A webhook the provider repeats must not queue a second answer.
       needsReply:
         Boolean(recorded) ||
