@@ -18,6 +18,8 @@ export enum AuditAction {
   PROFESSIONAL_UPDATED = 'professional_updated',
   PROFESSIONAL_AVATAR_UPLOADED = 'professional_avatar_uploaded',
   PROFESSIONAL_AVATAR_REMOVED = 'professional_avatar_removed',
+  PROFESSIONAL_CALENDAR_CONNECTED = 'professional_calendar_connected',
+  PROFESSIONAL_CALENDAR_DISCONNECTED = 'professional_calendar_disconnected',
   SERVICE_CREATED = 'service_created',
   SERVICE_UPDATED = 'service_updated',
   BRANCH_CREATED = 'branch_created',

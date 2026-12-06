@@ -33,6 +33,9 @@ describe('Multi-tenancy (e2e)', () => {
   };
 
   beforeAll(async () => {
+    // The public Google callback always ends in a redirect to the panel.
+    process.env.PANEL_PUBLIC_URL = 'http://panel.test';
+
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -612,6 +615,79 @@ describe('Multi-tenancy (e2e)', () => {
       .set('Authorization', `Bearer ${ritmoOwner}`)
       .expect(200);
     expect(activeList.body).toEqual([]);
+  });
+
+  it('keeps the Google Calendar connection of a professional inside its tenant', async () => {
+    const pasitosProfessionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+    const foreignProfessionalId = pasitosProfessionals.body[0].id;
+    const ownProfessionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(200);
+    const ownProfessionalId = ownProfessionals.body[0].id;
+    const connectionPath = (id: string) =>
+      `/api/v1/professionals/${id}/calendar-connection`;
+
+    // The owner of A can neither read, start nor remove the connection of B.
+    await request(app.getHttpServer())
+      .get(connectionPath(foreignProfessionalId))
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(404);
+    await request(app.getHttpServer())
+      .post(connectionPath(foreignProfessionalId))
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(connectionPath(foreignProfessionalId))
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(404);
+
+    // Staff reads the status but cannot start or remove a connection.
+    const status = await request(app.getHttpServer())
+      .get(connectionPath(ownProfessionalId))
+      .set('Authorization', `Bearer ${ritmoStaff}`)
+      .expect(200);
+    expect(status.body).toEqual({
+      connected: false,
+      status: null,
+      accountEmail: null,
+      connectedAt: null,
+      lastErrorCode: null,
+    });
+    await request(app.getHttpServer())
+      .post(connectionPath(ownProfessionalId))
+      .set('Authorization', `Bearer ${ritmoStaff}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .delete(connectionPath(ownProfessionalId))
+      .set('Authorization', `Bearer ${ritmoStaff}`)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get(connectionPath(ownProfessionalId))
+      .expect(401);
+  });
+
+  it('sends the Google callback back to the panel without trusting the request', async () => {
+    // A state nobody issued (forged or already used) connects nothing.
+    const forged = await request(app.getHttpServer())
+      .get('/api/v1/calendar-connections/google/callback')
+      .query({ code: 'code', state: 'forged-state' })
+      .expect(302);
+    expect(forged.headers.location).toBe(
+      'http://panel.test/app/professionals?calendar=error&reason=CALENDAR_AUTHORIZATION_INVALID',
+    );
+
+    const denied = await request(app.getHttpServer())
+      .get('/api/v1/calendar-connections/google/callback')
+      .query({ error: 'access_denied' })
+      .expect(302);
+    expect(denied.headers.location).toBe(
+      'http://panel.test/app/professionals?calendar=error&reason=access_denied',
+    );
   });
 
   it('rejects a request with no token', async () => {

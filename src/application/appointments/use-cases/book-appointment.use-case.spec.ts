@@ -81,6 +81,7 @@ describe('BookAppointmentUseCase', () => {
   let audit: jest.Mocked<Pick<AuditRecorder, 'record'>>;
   let notifications: { recordBooked: jest.Mock };
   let useCase: BookAppointmentUseCase;
+  let calendarSync: { requestSync: jest.Mock };
 
   beforeEach(() => {
     appointmentRepository = {
@@ -130,6 +131,7 @@ describe('BookAppointmentUseCase', () => {
       ),
     };
 
+    calendarSync = { requestSync: jest.fn().mockResolvedValue(undefined) };
     useCase = new BookAppointmentUseCase(
       appointmentRepository as unknown as AppointmentRepository,
       clientRepository as unknown as ClientRepository,
@@ -155,6 +157,7 @@ describe('BookAppointmentUseCase', () => {
       notifications as never,
       reminders as never,
       { run: (fn: () => Promise<unknown>) => fn() } as never,
+      calendarSync as never,
     );
 
     clientRepository.findById.mockResolvedValue(
@@ -248,6 +251,7 @@ describe('BookAppointmentUseCase', () => {
       }),
     );
     expect(notifications.recordBooked).toHaveBeenCalledWith(created);
+    expect(calendarSync.requestSync).toHaveBeenCalledWith(created);
   });
 
   it('rejects an active overlap', async () => {

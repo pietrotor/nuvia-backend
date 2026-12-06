@@ -88,6 +88,15 @@ await this.tenantContext.runWithTenant(tenantId, async () => {
 
 Un cron que itera tenants abre un contexto **por tenant**, nunca uno solo para todos.
 
+### Callback público de OAuth (Google Calendar)
+
+`GET /calendar-connections/google/callback` es la única ruta pública que escribe datos de un tenant sin
+token ni firma de webhook: Google devuelve el navegador sin sesión. El tenant **no** sale del request.
+Sale del `state` que guardó el request autenticado de la dueña en Redis (TTL 10 min, `GETDEL`, un solo
+uso, con el PKCE verifier), y el use case abre `runWithTenant` con ese valor. Un `state` desconocido,
+vencido o reusado no conecta nada y la respuesta es un 302 al panel con `?calendar=error`. Cualquier
+otro endpoint público nuevo que necesite tenant tiene que seguir este mismo patrón.
+
 ## Roles
 
 `owner` y `staff` son roles **dentro** de un tenant; `superadmin` es nuestro, cross-tenant y no hereda

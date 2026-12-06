@@ -39,6 +39,7 @@ import { MessagingModule } from '@interface/http/messaging/messaging.module';
 import { EventsModule } from '@interface/http/events/events.module';
 import { BranchesModule } from '@interface/http/branches/branches.module';
 import { HealthModule } from '@interface/http/health/health.module';
+import { CalendarSyncHttpModule } from '@interface/http/calendar-sync/calendar-sync-http.module';
 import { SubscriptionsHttpModule } from '@interface/http/subscriptions/subscriptions.module';
 
 @Module({
@@ -91,6 +92,7 @@ import { SubscriptionsHttpModule } from '@interface/http/subscriptions/subscript
     MessagingModule,
     EventsModule,
     SubscriptionsHttpModule,
+    CalendarSyncHttpModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: DomainExceptionFilter },

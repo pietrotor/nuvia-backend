@@ -3,6 +3,7 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 import { AppointmentNotificationsModule } from '@application/appointment-notifications/appointment-notifications.module';
+import { CalendarSyncModule } from '@application/calendar-sync/calendar-sync.module';
 import { DepositsApplicationModule } from '@application/deposits/deposits-application.module';
 import { RemindersModule } from '@application/reminders/reminders.module';
 import { AgentModule } from '@infrastructure/agent/agent.module';
@@ -16,11 +17,13 @@ import {
   APPOINTMENT_NOTIFICATIONS_QUEUE,
   APPOINTMENT_REMINDERS_QUEUE,
   AUTH_DELIVERY_QUEUE,
+  CALENDAR_SYNC_QUEUE,
   INBOUND_MESSAGES_QUEUE,
 } from './queue.constants';
 import { BullAuthDeliverySchedulerAdapter } from './auth-delivery-scheduler.adapter';
 import { AppointmentNotificationsProcessor } from './processors/appointment-notifications.processor';
 import { AppointmentRemindersProcessor } from './processors/appointment-reminders.processor';
+import { CalendarSyncProcessor } from './processors/calendar-sync.processor';
 import { AuthDeliveryProcessor } from './processors/auth-delivery.processor';
 import { InboundMessagesProcessor } from './processors/inbound-messages.processor';
 
@@ -28,6 +31,7 @@ export { INBOUND_MESSAGES_QUEUE } from './queue.constants';
 export { APPOINTMENT_NOTIFICATIONS_QUEUE } from './queue.constants';
 export { APPOINTMENT_REMINDERS_QUEUE } from './queue.constants';
 export { AUTH_DELIVERY_QUEUE } from './queue.constants';
+export { CALENDAR_SYNC_QUEUE } from './queue.constants';
 
 @Global()
 @Module({
@@ -35,6 +39,7 @@ export { AUTH_DELIVERY_QUEUE } from './queue.constants';
     AgentModule,
     AppointmentNotificationsModule,
     RemindersModule,
+    CalendarSyncModule,
     DepositsApplicationModule,
     BullModule.forRootAsync({
       imports: [ConfigModule],
@@ -54,6 +59,7 @@ export { AUTH_DELIVERY_QUEUE } from './queue.constants';
       { name: APPOINTMENT_NOTIFICATIONS_QUEUE },
       { name: APPOINTMENT_REMINDERS_QUEUE },
       { name: AUTH_DELIVERY_QUEUE },
+      { name: CALENDAR_SYNC_QUEUE },
     ),
   ],
   providers: [
@@ -62,6 +68,7 @@ export { AUTH_DELIVERY_QUEUE } from './queue.constants';
     AppointmentNotificationsProcessor,
     AppointmentRemindersProcessor,
     AuthDeliveryProcessor,
+    CalendarSyncProcessor,
     DeliverVerificationCodeUseCase,
     SendPasswordChangedNoticeUseCase,
     BullAuthDeliverySchedulerAdapter,

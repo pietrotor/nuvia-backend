@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AuditRecorder } from '@application/audit/services/audit-recorder.service';
+import { CalendarSyncPublisher } from '@application/calendar-sync/services/calendar-sync.publisher';
 import { AgendaEventPublisher } from '@application/realtime/services/agenda-event.publisher';
 import { AppointmentReminderPublisher } from '@application/reminders/services/appointment-reminder.publisher';
 import { AuditAction } from '@domain/audit/entities/audit-log.entity';
@@ -25,6 +26,7 @@ export class MarkAppointmentNoShowUseCase {
     private readonly reminders: AppointmentReminderPublisher,
     @Inject(TRANSACTION_PORT)
     private readonly transactions: TransactionPort,
+    private readonly calendarSync: CalendarSyncPublisher,
   ) {}
 
   async execute(id: string): Promise<Appointment> {
@@ -36,6 +38,7 @@ export class MarkAppointmentNoShowUseCase {
         current.markNoShow(),
       );
       await this.reminders.cancelOpen(noShow.id);
+      await this.calendarSync.requestSync(noShow);
       return noShow;
     });
 

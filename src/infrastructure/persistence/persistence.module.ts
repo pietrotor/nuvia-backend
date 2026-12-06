@@ -68,6 +68,10 @@ import { DrizzleAppointmentNotificationSubscriptionRepository } from './reposito
 import { DrizzleAppointmentNotificationEventRepository } from './repositories/appointment-notification-event.repository.impl';
 import { DrizzleAppointmentNotificationDeliveryRepository } from './repositories/appointment-notification-delivery.repository.impl';
 import { DrizzleAppointmentReminderRepository } from './repositories/appointment-reminder.repository.impl';
+import { CALENDAR_CONNECTION_REPOSITORY } from '@domain/calendar-sync/repositories/calendar-connection.repository';
+import { APPOINTMENT_CALENDAR_EVENT_REPOSITORY } from '@domain/calendar-sync/repositories/appointment-calendar-event.repository';
+import { DrizzleCalendarConnectionRepository } from './repositories/calendar-connection.repository.impl';
+import { DrizzleAppointmentCalendarEventRepository } from './repositories/appointment-calendar-event.repository.impl';
 import { DrizzleTransactionAdapter } from './drizzle-transaction.adapter';
 
 @Global()
@@ -178,9 +182,19 @@ import { DrizzleTransactionAdapter } from './drizzle-transaction.adapter';
       provide: APPOINTMENT_REMINDER_REPOSITORY,
       useClass: DrizzleAppointmentReminderRepository,
     },
+    {
+      provide: CALENDAR_CONNECTION_REPOSITORY,
+      useClass: DrizzleCalendarConnectionRepository,
+    },
+    {
+      provide: APPOINTMENT_CALENDAR_EVENT_REPOSITORY,
+      useClass: DrizzleAppointmentCalendarEventRepository,
+    },
     { provide: TRANSACTION_PORT, useClass: DrizzleTransactionAdapter },
   ],
   exports: [
+    CALENDAR_CONNECTION_REPOSITORY,
+    APPOINTMENT_CALENDAR_EVENT_REPOSITORY,
     TENANT_REPOSITORY,
     USER_REPOSITORY,
     VERIFICATION_CODE_REPOSITORY,

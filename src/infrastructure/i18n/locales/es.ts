@@ -151,4 +151,18 @@ export const es: Record<ErrorCode, string> = {
   [ErrorCode.PHONE_EXTENSION_NOT_SUPPORTED]:
     'No admitimos extensiones telefónicas. Ingresá el número directo.',
   [ErrorCode.UNSUPPORTED_COUNTRY_CODE]: 'Ese país no está disponible todavía.',
+  [ErrorCode.CALENDAR_CONNECTION_NOT_FOUND]:
+    'Esa profesional no tiene un calendario conectado.',
+  [ErrorCode.CALENDAR_AUTHORIZATION_INVALID]:
+    'El enlace de conexión venció o ya se usó. Empezá la conexión de nuevo.',
+  [ErrorCode.CALENDAR_SCOPE_NOT_GRANTED]:
+    'Falta el permiso para crear eventos en el calendario. Volvé a conectar y aceptá todos los permisos.',
+  [ErrorCode.CALENDAR_REFRESH_TOKEN_MISSING]:
+    'Google no entregó el acceso permanente. Quitá el acceso de Nuvi en tu cuenta de Google y conectá de nuevo.',
+  [ErrorCode.CALENDAR_NOT_CONFIGURED]:
+    'La conexión con el calendario no está configurada en el servidor.',
+  [ErrorCode.CALENDAR_AUTHORIZATION_REVOKED]:
+    'El calendario ya no permite el acceso. Hay que volver a conectarlo.',
+  [ErrorCode.CALENDAR_PROVIDER_UNAVAILABLE]:
+    'El calendario no respondió. Se va a reintentar solo.',
 };

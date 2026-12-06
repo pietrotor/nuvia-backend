@@ -37,7 +37,8 @@ el `message` de un error, y ese viene del catálogo de i18n — ver [errors.md](
 
 **Todo endpoint declara auth explícitamente.** Un endpoint sin `@Auth()` solo se justifica en: login,
 password-reset (`/auth/password-reset/*`), el seed de desarrollo, la página pública de reservas
-(booking page) y webhooks de WhatsApp (con verificación de firma).
+(booking page), webhooks de WhatsApp (con verificación de firma) y el callback de OAuth de Google
+Calendar (con `state` de un solo uso).
 
 `@Auth(...roles)` recibe la lista completa de roles habilitados: `superadmin` no hereda permisos de tenant.
 Un endpoint de configuración lleva `@Auth(Role.OWNER)`. Ver [multi-tenancy.md](multi-tenancy.md).
@@ -68,7 +69,10 @@ Si un endpoint devuelve datos de una clienta, revisá que no expongas más de lo
 
 ## Endpoints públicos
 
-La página de reservas y los webhooks son públicos con rate limiting / verificación de firma. **Nunca**
+La página de reservas, los webhooks y el callback de OAuth de Google Calendar son públicos con rate
+limiting / verificación de firma (el callback valida un `state` de un solo uso, ver
+[multi-tenancy.md](multi-tenancy.md)). El callback siempre responde con un 302 al panel, nunca con un
+error crudo: lo que falla viaja como `?calendar=error&reason=<ErrorCode>`. **Nunca**
 exponen datos de otro tenant ni permiten enumerar recursos.
 
 ## Webhooks

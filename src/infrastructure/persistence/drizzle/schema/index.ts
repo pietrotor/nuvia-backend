@@ -15,6 +15,7 @@ export * from './appointment.schema';
 export * from './deposit-receipt.schema';
 export * from './appointment-notification.schema';
 export * from './appointment-reminder.schema';
+export * from './calendar-sync.schema';
 export * from './conversation.schema';
 export * from './agent-trace.schema';
 export * from './plan.schema';

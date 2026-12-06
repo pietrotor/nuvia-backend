@@ -1,5 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 
+import { CALENDAR_AUTHORIZATION_PORT } from '@domain/calendar-sync/ports/calendar-authorization.port';
+import { EXTERNAL_CALENDAR_PORT } from '@domain/calendar-sync/ports/external-calendar.port';
+import { CALENDAR_AUTHORIZATION_STATE_PORT } from '@domain/calendar-sync/ports/calendar-authorization-state.port';
 import { LLM_PORT } from '@domain/agent/ports/llm.port';
 import { CHAT_LABEL_PORT } from '@domain/messaging/ports/chat-label.port';
 import { MESSAGING_PORT } from '@domain/messaging/ports/messaging.port';
@@ -38,6 +41,11 @@ import { TesseractReceiptImageClassifierAdapter } from '../ocr/tesseract-receipt
 import { ConsoleEmailAdapter } from '../email/console-email.adapter';
 import { ResendEmailAdapter } from '../email/resend-email.adapter';
 import { ConfiguredEmailAdapter } from '../email/configured-email.adapter';
+import { AesGcmCredentialCipher } from '../crypto/aes-gcm-credential-cipher';
+import { GoogleCalendarAuthorizationAdapter } from '../calendar/google/google-calendar-authorization.adapter';
+import { GoogleCalendarAdapter } from '../calendar/google/google-calendar.adapter';
+import { GoogleOAuthClientFactory } from '../calendar/google/google-oauth-client.factory';
+import { RedisCalendarAuthorizationStateAdapter } from '../calendar/redis-calendar-authorization-state.adapter';
 import { ChannelRoutingVerificationCodeDeliveryAdapter } from '../verification/channel-routing-verification-code-delivery.adapter';
 
 @Global()
@@ -88,6 +96,20 @@ import { ChannelRoutingVerificationCodeDeliveryAdapter } from '../verification/c
       provide: VERIFICATION_CODE_DELIVERY_PORT,
       useExisting: ChannelRoutingVerificationCodeDeliveryAdapter,
     },
+    AesGcmCredentialCipher,
+    GoogleOAuthClientFactory,
+    GoogleCalendarAuthorizationAdapter,
+    GoogleCalendarAdapter,
+    RedisCalendarAuthorizationStateAdapter,
+    { provide: EXTERNAL_CALENDAR_PORT, useExisting: GoogleCalendarAdapter },
+    {
+      provide: CALENDAR_AUTHORIZATION_PORT,
+      useExisting: GoogleCalendarAuthorizationAdapter,
+    },
+    {
+      provide: CALENDAR_AUTHORIZATION_STATE_PORT,
+      useExisting: RedisCalendarAuthorizationStateAdapter,
+    },
   ],
   exports: [
     MESSAGING_PORT,
@@ -103,6 +125,11 @@ import { ChannelRoutingVerificationCodeDeliveryAdapter } from '../verification/c
     RECEIPT_IMAGE_CLASSIFIER_PORT,
     EMAIL_PORT,
     VERIFICATION_CODE_DELIVERY_PORT,
+    CALENDAR_AUTHORIZATION_PORT,
+    CALENDAR_AUTHORIZATION_STATE_PORT,
+    EXTERNAL_CALENDAR_PORT,
+    AesGcmCredentialCipher,
+    GoogleOAuthClientFactory,
   ],
 })
 export class PortsModule {}

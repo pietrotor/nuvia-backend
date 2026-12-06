@@ -253,6 +253,13 @@
       "when": 1790741704545,
       "tag": "0035_nifty_venus",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796511245607,
+      "tag": "0036_calendar_sync",
+      "breakpoints": true
     }
   ]
 }

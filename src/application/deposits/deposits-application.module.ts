@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { CalendarSyncModule } from '@application/calendar-sync/calendar-sync.module';
 import { RemindersModule } from '@application/reminders/reminders.module';
 import { AttachDepositReceiptUseCase } from './use-cases/attach-deposit-receipt.use-case';
 import { CaptureInboundDepositReceiptUseCase } from './use-cases/capture-inbound-deposit-receipt.use-case';
@@ -32,7 +33,7 @@ const providers = [
 ];
 
 @Module({
-  imports: [RemindersModule],
+  imports: [RemindersModule, CalendarSyncModule],
   providers,
   exports: providers,
 })

@@ -29,3 +29,9 @@ export const REMINDER_SEND_JOB = 'reminder-send';
 export const AUTH_DELIVERY_QUEUE = 'auth-delivery';
 export const VERIFICATION_CODE_SEND_JOB = 'verification-code-send';
 export const PASSWORD_CHANGED_NOTICE_JOB = 'password-changed-notice';
+
+// One-way sync of appointments to each professional's external calendar. The queue
+// only moves work: what is due, its retries and backoff live in the database.
+export const CALENDAR_SYNC_QUEUE = 'calendar-sync';
+export const CALENDAR_SYNC_DISPATCH_JOB = 'calendar-sync-dispatch';
+export const CALENDAR_SYNC_RECONCILE_JOB = 'calendar-sync-reconcile';

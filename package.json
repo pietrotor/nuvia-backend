@@ -31,6 +31,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1103.0",
     "@aws-sdk/s3-request-presigner": "^3.1103.0",
+    "@googleapis/calendar": "^20.2.0",
     "@nestjs/bullmq": "^11.0.4",
     "@nestjs/common": "^11.0.8",
     "@nestjs/config": "^4.0.0",
@@ -46,6 +47,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "drizzle-orm": "^0.44.7",
+    "google-auth-library": "^11.3.4",
     "ioredis": "^6.0.0",
     "libphonenumber-js": "^1.13.11",
     "luxon": "^3.7.2",

@@ -112,6 +112,7 @@ describe('RescheduleAppointmentUseCase', () => {
   let audit: jest.Mocked<Pick<AuditRecorder, 'record'>>;
   let notifications: { recordRescheduled: jest.Mock };
   let useCase: RescheduleAppointmentUseCase;
+  let calendarSync: { requestSync: jest.Mock };
 
   const newStartsAt = '2026-08-05T15:00:00.000Z';
 
@@ -209,6 +210,7 @@ describe('RescheduleAppointmentUseCase', () => {
       ),
     };
 
+    calendarSync = { requestSync: jest.fn().mockResolvedValue(undefined) };
     useCase = new RescheduleAppointmentUseCase(
       appointmentRepository as unknown as AppointmentRepository,
       new AppointmentSlotValidator(
@@ -234,6 +236,7 @@ describe('RescheduleAppointmentUseCase', () => {
       notifications as never,
       reminders as never,
       { run: (fn: () => Promise<unknown>) => fn() } as never,
+      calendarSync as never,
     );
   });
 
@@ -245,6 +248,7 @@ describe('RescheduleAppointmentUseCase', () => {
     expect(result.depositRequiresReview).toBe(false);
     expect(appointmentRepository.save).toHaveBeenCalled();
     expect(notifications.recordRescheduled).toHaveBeenCalled();
+    expect(calendarSync.requestSync).toHaveBeenCalledWith(result.appointment);
   });
 
   it('does not count the appointment itself as a busy time', async () => {
