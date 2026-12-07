@@ -76,4 +76,18 @@ describe('UpdateServiceUseCase', () => {
     expect(Object.keys(patchSentToRepository())).toEqual(['name']);
     expect(patchSentToRepository().name).toBe('Limpieza facial');
   });
+
+  it('saves each detail the agent may tell, and clears one that is blanked', async () => {
+    await useCase.execute('s1', {
+      includes: '  Mascarilla ',
+      excludes: '',
+      preparation: 'Sin maquillaje',
+    });
+
+    expect(patchSentToRepository()).toEqual({
+      includes: 'Mascarilla',
+      excludes: null,
+      preparation: 'Sin maquillaje',
+    });
+  });
 });

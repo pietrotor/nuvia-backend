@@ -260,6 +260,20 @@
       "when": 1796511245607,
       "tag": "0036_calendar_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796598227554,
+      "tag": "0037_knowledge_layers_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796598232958,
+      "tag": "0038_migrate_business_notes_to_description",
+      "breakpoints": true
     }
   ]
 }

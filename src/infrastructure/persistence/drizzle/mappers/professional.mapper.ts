@@ -7,6 +7,8 @@ export class ProfessionalMapper {
       id: row.id,
       tenantId: row.tenantId,
       name: row.name,
+      specialty: row.specialty,
+      bio: row.bio,
       isActive: row.isActive,
       avatarStorageKey: row.avatarStorageKey,
       avatarMimeType: row.avatarMimeType,

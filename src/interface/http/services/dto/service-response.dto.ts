@@ -49,6 +49,15 @@ export class ServiceResponseDto {
   @ApiProperty({ nullable: true })
   description: string | null;
 
+  @ApiProperty({ nullable: true, type: String })
+  includes: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  excludes: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  preparation: string | null;
+
   @ApiProperty({ type: [String] })
   keywords: string[];
 
@@ -90,6 +99,9 @@ export class ServiceResponseDto {
       id: service.id,
       name: service.name,
       description: service.description,
+      includes: service.includes,
+      excludes: service.excludes,
+      preparation: service.preparation,
       keywords: service.keywords,
       durationMinutes: service.durationMinutes,
       price: MoneyResponseDto.from(service.price),

@@ -6,7 +6,10 @@ import { ListBranchServicesUseCase } from '@application/branches/use-cases/list-
 import { ListBranchesUseCase } from '@application/branches/use-cases/list-branches.use-case';
 import { ListProfessionalsUseCase } from '@application/professionals/use-cases/list-professionals.use-case';
 import { ListServicesUseCase } from '@application/services/use-cases/list-services.use-case';
-import { sanitizeBusinessNotes } from '@domain/agent/prompt/sanitize-business-notes';
+import {
+  OWNER_TEXT_LIMITS,
+  sanitizeOwnerText,
+} from '@domain/agent/prompt/owner-text';
 import { promptClientName } from '@domain/agent/prompt/client-name';
 import { renderCalendar } from '@domain/agent/prompt/calendar-state';
 import { renderCatalog } from '@domain/agent/prompt/catalog-state';
@@ -197,6 +200,7 @@ export class AgentPromptComposer {
       {
         id: string;
         name: string;
+        specialty: string | null;
         workingDays: string[];
         branchNames: string[];
       }
@@ -222,6 +226,7 @@ export class AgentPromptComposer {
           professionals.set(professional.id, {
             id: professional.id,
             name: professional.name,
+            specialty: professional.specialty,
             workingDays: days,
             branchNames: [branch.name],
           });
@@ -243,7 +248,7 @@ export class AgentPromptComposer {
         clientChoosesProfessional: boolean;
         branchNames: string[];
         keywords: string[];
-        bookingQuestions: string[];
+        bookingQuestions: { id: string; prompt: string }[];
       }
     >();
     for (const { branch, offers } of offersByBranch) {
@@ -268,7 +273,10 @@ export class AgentPromptComposer {
             keywords: service.keywords ?? [],
             bookingQuestions: service
               .activeBookingQuestions()
-              .map((question) => question.prompt),
+              .map((question) => ({
+                id: question.id,
+                prompt: question.prompt,
+              })),
           });
         }
       }
@@ -311,6 +319,7 @@ export class AgentPromptComposer {
         return {
           id: professional.id,
           name: professional.name,
+          specialty: professional.specialty,
           workingDays: describeWorkingDayNames(
             intersectWeeklyHours(branch.weeklyHours, assignment.weeklyHours),
           ),
@@ -339,7 +348,7 @@ export class AgentPromptComposer {
           keywords: service.keywords ?? [],
           bookingQuestions: service
             .activeBookingQuestions()
-            .map((question) => question.prompt),
+            .map((question) => ({ id: question.id, prompt: question.prompt })),
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null);
@@ -412,7 +421,10 @@ export class AgentPromptComposer {
       agentName: config.agentName,
       tone: config.tone,
       emojiPolicy: config.agentPolicy.emojiPolicy,
-      businessNotes: sanitizeBusinessNotes(config.agentPolicy.businessNotes),
+      businessDescription: sanitizeOwnerText(
+        config.businessDescription,
+        OWNER_TEXT_LIMITS.businessDescription,
+      ),
     };
   }
 

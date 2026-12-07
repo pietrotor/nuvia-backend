@@ -15,7 +15,7 @@ import { PLATFORM_FRAGMENTS } from './platform.fragments';
 import {
   EMOJI_FRAGMENTS,
   GUARD_FRAGMENTS,
-  NOTES_FRAGMENTS,
+  BUSINESS_DESCRIPTION_FRAGMENTS,
   TONE_FRAGMENTS,
   VOLATILE_FRAGMENTS,
 } from './voice.fragments';
@@ -29,7 +29,7 @@ const REVISION = promptHash(
     CATEGORY_FRAGMENTS,
     TONE_FRAGMENTS,
     EMOJI_FRAGMENTS,
-    NOTES_FRAGMENTS,
+    BUSINESS_DESCRIPTION_FRAGMENTS,
     GUARD_FRAGMENTS,
     VOLATILE_FRAGMENTS,
   ]),
@@ -47,7 +47,7 @@ export class StaticPromptCatalogAdapter implements PromptCatalogPort {
         CATEGORY_FRAGMENTS[DEFAULT_BUSINESS_CATEGORY]),
       ...(TONE_FRAGMENTS[criteria.tone] ?? []),
       ...(EMOJI_FRAGMENTS[criteria.emojiPolicy] ?? []),
-      ...NOTES_FRAGMENTS,
+      ...BUSINESS_DESCRIPTION_FRAGMENTS,
       ...GUARD_FRAGMENTS,
       ...VOLATILE_FRAGMENTS,
     ];

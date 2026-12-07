@@ -9,6 +9,10 @@ import {
   describeWorkingDayNames,
   intersectWeeklyHours,
 } from '@domain/business-config/services/weekly-hours';
+import {
+  OWNER_TEXT_LIMITS,
+  sanitizeOwnerText,
+} from '@domain/agent/prompt/owner-text';
 import { AgentContext, AgentTool, AgentToolResult } from './agent-tool';
 
 @Injectable()
@@ -16,7 +20,7 @@ export class ListProfessionalsAgentTool implements AgentTool {
   readonly definition = {
     name: 'list_professionals',
     description:
-      'Lista profesionales activos del negocio (o de la sucursal fijada), con su nombre, identificador, días que trabajan y en qué sucursales.',
+      'Lista profesionales activos del negocio (o de la sucursal fijada), con su nombre, identificador, especialidad, presentación, días que trabajan y en qué sucursales. Si no hay presentación cargada, no inventes una.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   };
 
@@ -61,7 +65,14 @@ export class ListProfessionalsAgentTool implements AgentTool {
 
     const listed = new Map<
       string,
-      { id: string; name: string; workingDays: string[]; branchNames: string[] }
+      {
+        id: string;
+        name: string;
+        specialty: string | null;
+        bio: string | null;
+        workingDays: string[];
+        branchNames: string[];
+      }
     >();
 
     for (const id of branchIds) {
@@ -88,6 +99,15 @@ export class ListProfessionalsAgentTool implements AgentTool {
           listed.set(professional.id, {
             id: professional.id,
             name: professional.name,
+            specialty: sanitizeOwnerText(
+              professional.specialty,
+              OWNER_TEXT_LIMITS.professionalSpecialty,
+              { singleLine: true },
+            ),
+            bio: sanitizeOwnerText(
+              professional.bio,
+              OWNER_TEXT_LIMITS.professionalBio,
+            ),
             workingDays: days,
             branchNames: [branch.name],
           });

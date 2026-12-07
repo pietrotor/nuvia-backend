@@ -82,10 +82,14 @@ request, repositorios scoped. Y los cuatro puertos de infraestructura con sus ad
 
 El **system prompt se compone por capas** y no se escribe suelto en ningún servicio: plataforma
 (no negociable) → canal → rubro (`BusinessConfig.businessCategory`) → voz del negocio
-(`agentPolicy.emojiPolicy` y `businessNotes`) → guarda de precedencia, más un bloque volátil aparte con
+(`agentPolicy.emojiPolicy` y `BusinessConfig.businessDescription`) → guarda de precedencia, más un bloque volátil aparte con
 la fecha. El texto vive en `infrastructure/agent/prompts/` detrás de `PromptCatalogPort`, lo arma
 `SystemPromptBuilder` (dominio puro) y lo cablea `AgentPromptComposer`. Cada respuesta del agente guarda
-en `messages.prompt_fingerprint` qué prompt la produjo. Sumar un rubro = valor de enum + léxico +
+en `messages.prompt_fingerprint` qué prompt la produjo. Todo texto libre que escribe la dueña (descripción
+del negocio, FAQ, detalles de servicio, especialidad y presentación de profesional, palabras clave,
+preguntas de reserva) se guarda tal cual y se neutraliza con `sanitizeOwnerText` **al componer**, nunca
+al guardar. Los detalles de un servicio no están en el prompt: el agente los pide con
+`get_service_details`. Sumar un rubro = valor de enum + léxico +
 fragmentos, sin tocar el composer. El rubro lo asigna **soporte**, no la dueña.
 
 El handoff marca la conversación (`botPaused` + `handoffReason` + `botPausedAt`) y la bandeja la

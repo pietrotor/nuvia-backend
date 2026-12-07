@@ -49,7 +49,7 @@ export function buildSystemPrompt(
     servicePlural: input.lexicon.servicePlural,
     session: input.lexicon.session,
     sessionPlural: input.lexicon.sessionPlural,
-    businessNotes: input.voice.businessNotes ?? '',
+    businessDescription: input.voice.businessDescription ?? '',
     currentDateTime: input.nowLabel,
     timezone: input.timezone,
     calendar: input.calendar,
@@ -84,7 +84,7 @@ export function buildSystemPrompt(
 }
 
 // A fragment is dropped when a placeholder it depends on has no value: that is how an
-// optional layer (the owner's notes, for instance) disappears without the fragments
+// optional layer (the business description, for instance) disappears without the fragments
 // needing conditionals.
 function render(
   fragment: PromptFragment,
@@ -109,6 +109,6 @@ function voiceSignature(voice: TenantVoice): string {
     voice.agentName,
     voice.tone,
     voice.emojiPolicy,
-    voice.businessNotes ?? '',
+    voice.businessDescription ?? '',
   ].join('|');
 }

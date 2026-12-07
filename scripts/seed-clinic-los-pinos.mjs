@@ -338,6 +338,9 @@ const FAQ = {
     'Los laboratorios y las imágenes se interpretan en consultorio. El asistente no lee resultados por WhatsApp.',
 };
 
+const BUSINESS_DESCRIPTION =
+  'Clínica Los Pinos es un centro de salud familiar en Cochabamba con consultorios de pediatría, medicina general y ginecología. Hay estacionamiento propio detrás del edificio y acceso con rampa. Atendemos con cita previa.';
+
 const PRO_PLAN = {
   code: 'pro',
   name: 'Pro',
@@ -453,10 +456,11 @@ async function ensureTenant(db, { passwordHash }) {
   await db.query(
     `insert into business_configs (
        tenant_id, slug, agent_name, tone, business_category, currency, country_code,
-       booking_policy, agent_policy, client_reminder_policy, faq
+       booking_policy, agent_policy, client_reminder_policy, faq,
+       business_description
      ) values (
        $1,$2,'Vale','warm','medical','BOB','BO',
-       $3::jsonb,$4::jsonb,$5::jsonb,$6::jsonb
+       $3::jsonb,$4::jsonb,$5::jsonb,$6::jsonb,$7
      )`,
     [
       tenantId,
@@ -470,7 +474,6 @@ async function ensureTenant(db, { passwordHash }) {
       JSON.stringify({
         handoffAutoResumeMinutes: 60,
         emojiPolicy: 'light',
-        businessNotes: null,
         humanAttentionLabelSync: false,
         humanAttentionLabelName: 'Requiere atención humana',
       }),
@@ -480,6 +483,7 @@ async function ensureTenant(db, { passwordHash }) {
         thankYouAfterVisit: false,
       }),
       JSON.stringify(FAQ),
+      BUSINESS_DESCRIPTION,
     ],
   );
 

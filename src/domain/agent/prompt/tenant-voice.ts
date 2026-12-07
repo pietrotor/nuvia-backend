@@ -7,5 +7,6 @@ export interface TenantVoice {
   agentName: string;
   tone: AgentTone;
   emojiPolicy: EmojiPolicy;
-  businessNotes: string | null;
+  // Already sanitized: it goes into the prompt as is. Null when the owner wrote nothing.
+  businessDescription: string | null;
 }

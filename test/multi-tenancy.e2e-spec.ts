@@ -226,7 +226,7 @@ describe('Multi-tenancy (e2e)', () => {
       .expect(200);
   });
 
-  it('keeps the agent voice of one tenant out of the other', async () => {
+  it('keeps the agent voice and business description of one tenant out of the other', async () => {
     await request(app.getHttpServer())
       .patch('/api/v1/business-config')
       .set('Authorization', `Bearer ${ritmoOwner}`)
@@ -234,8 +234,8 @@ describe('Multi-tenancy (e2e)', () => {
         agentPolicy: {
           handoffAutoResumeMinutes: 30,
           emojiPolicy: 'none',
-          businessNotes: '## Parqueo **atrás**',
         },
+        businessDescription: "Parqueo atrás.\n\nTrabajamos con L'Oréal.",
       })
       .expect(200);
 
@@ -251,10 +251,57 @@ describe('Multi-tenancy (e2e)', () => {
     expect(glow.body.agentPolicy).toMatchObject({
       handoffAutoResumeMinutes: 30,
       emojiPolicy: 'none',
-      businessNotes: 'Parqueo atrás',
     });
+    // Stored as typed: sanitizing happens when the prompt is composed.
+    expect(glow.body.businessDescription).toBe(
+      "Parqueo atrás.\n\nTrabajamos con L'Oréal.",
+    );
     expect(luna.body.agentPolicy.emojiPolicy).toBe('light');
-    expect(luna.body.agentPolicy.businessNotes).toBeNull();
+    expect(luna.body.businessDescription).not.toContain('Parqueo atrás');
+  });
+
+  it('rejects the retired businessNotes key', async () => {
+    await request(app.getHttpServer())
+      .patch('/api/v1/business-config')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({ agentPolicy: { businessNotes: 'viejo' } })
+      .expect(400);
+  });
+
+  it('saves the answers section payload the panel sends', async () => {
+    const before = await request(app.getHttpServer())
+      .get('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+
+    // Exactly what AnswersSection submits: the FAQ and the description at the top level,
+    // with no agentPolicy at all (so no auto-resume minutes either).
+    await request(app.getHttpServer())
+      .patch('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .send({
+        faq: { pagos: 'Aceptamos QR.' },
+        businessDescription: 'Atendemos con cita previa.',
+      })
+      .expect(200);
+
+    // A partial agentPolicy without the minutes must save too, and keep the stored value.
+    await request(app.getHttpServer())
+      .patch('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .send({ agentPolicy: { emojiPolicy: 'light' } })
+      .expect(200);
+
+    const after = await request(app.getHttpServer())
+      .get('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+
+    expect(after.body.faq).toEqual({ pagos: 'Aceptamos QR.' });
+    expect(after.body.businessDescription).toBe('Atendemos con cita previa.');
+    expect(after.body.agentPolicy.handoffAutoResumeMinutes).toBe(
+      before.body.agentPolicy.handoffAutoResumeMinutes,
+    );
   });
 
   it('an owner can configure the catalog with valid E1 rules', async () => {
@@ -351,6 +398,78 @@ describe('Multi-tenancy (e2e)', () => {
       .patch(`/api/v1/services/${foreignServiceId}`)
       .set('Authorization', `Bearer ${ritmoOwner}`)
       .send({ name: 'No permitido' })
+      .expect(404);
+  });
+
+  it('the details of a service and the bio of a professional never cross tenants', async () => {
+    // The plan caps how many professionals and services a tenant can create, so the
+    // test edits the ones the seed already gave it.
+    const professionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(200);
+    const professionalId: string = professionals.body[0].id;
+
+    const professional = await request(app.getHttpServer())
+      .patch(`/api/v1/professionals/${professionalId}`)
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({ specialty: 'Dermatología', bio: 'Bio exclusiva de Glow' })
+      .expect(200);
+    expect(professional.body).toMatchObject({
+      specialty: 'Dermatología',
+      bio: 'Bio exclusiva de Glow',
+    });
+
+    // The update copies each field one by one: an unrelated edit must keep both.
+    const renamed = await request(app.getHttpServer())
+      .patch(`/api/v1/professionals/${professionalId}`)
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({ bio: 'Bio actualizada de Glow' })
+      .expect(200);
+    expect(renamed.body).toMatchObject({
+      specialty: 'Dermatología',
+      bio: 'Bio actualizada de Glow',
+    });
+
+    const services = await request(app.getHttpServer())
+      .get('/api/v1/services')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(200);
+    const service = await request(app.getHttpServer())
+      .patch(`/api/v1/services/${services.body[0].id}`)
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({
+        includes: 'Incluye detalle exclusivo de Glow',
+        excludes: 'No incluye estudios',
+        preparation: 'Venir en ayunas',
+      })
+      .expect(200);
+    expect(service.body).toMatchObject({
+      includes: 'Incluye detalle exclusivo de Glow',
+      excludes: 'No incluye estudios',
+      preparation: 'Venir en ayunas',
+    });
+
+    const luna = await request(app.getHttpServer())
+      .get('/api/v1/services')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+    const lunaProfessionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+
+    expect(JSON.stringify(luna.body)).not.toContain('Glow');
+    expect(JSON.stringify(lunaProfessionals.body)).not.toContain(
+      'Bio exclusiva',
+    );
+    expect(JSON.stringify(lunaProfessionals.body)).not.toContain(
+      'Bio actualizada',
+    );
+    await request(app.getHttpServer())
+      .patch(`/api/v1/services/${service.body.id}`)
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .send({ preparation: 'No permitido' })
       .expect(404);
   });
 

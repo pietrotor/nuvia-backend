@@ -34,6 +34,11 @@ export const services = pgTable(
     name: varchar('name', { length: 255 }).notNull(),
     // How the owner describes the service; the agent uses it for fuzzy matching.
     description: text('description'),
+    // What the owner tells the agent about the service. Free prose, read by the agent
+    // through get_service_details and relayed as written.
+    includes: text('includes'),
+    excludes: text('excludes'),
+    preparation: text('preparation'),
     // Alternate names a client might use ("masaje chino", "descontracturante").
     keywords: text('keywords')
       .array()

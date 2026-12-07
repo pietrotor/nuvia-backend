@@ -28,9 +28,79 @@ jobs:
       - run: yarn test
       - run: yarn build
 
+  # Runs the real HTTP stack against Postgres: this is where a tenant reading another
+  # tenant's data, or a data migration that loses a column, shows up. Unit tests with
+  # mocked repositories cannot see either.
+  e2e:
+    name: End-to-end (Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: true
+    services:
+      postgres:
+        image: postgres:14.3
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nuvia_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: nuvia_e2e
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      JWT_SECRET: ci-jwt-secret
+      JWT_EXPIRES_IN: 12h
+      VERIFICATION_CODE_SECRET: ci-verification-secret
+      WEBHOOK_SECRET: ci-webhook-secret
+      EMAIL_PROVIDER: console
+      EVOLUTION_API_URL: http://localhost:8080
+      EVOLUTION_API_KEY: ci-evolution-key
+      EVOLUTION_SERVER_URL: http://localhost:8080
+      WEBHOOK_PUBLIC_URL: http://localhost:3010/api/v1/webhooks/whatsapp
+      LLM_PROVIDER: openrouter
+      LLM_BASE_URL: https://openrouter.ai/api/v1
+      LLM_API_KEY: ci-not-used
+      LLM_MODEL: ci/not-used
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_PATH: ./storage
+      CALENDAR_CREDENTIALS_KEY: bnV2aWEtY2ktY2FsZW5kYXIta2V5LTMyLWJ5dGVzISE=
+      CALENDAR_CREDENTIALS_KEY_VERSION: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+
+      - run: yarn install --frozen-lockfile
+      - run: yarn db:migrate
+      - run: yarn test:e2e
+
   deploy:
     name: Deploy to droplet
-    needs: ci
+    needs: [ci, e2e]
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main')

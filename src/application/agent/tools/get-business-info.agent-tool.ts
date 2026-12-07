@@ -7,6 +7,12 @@ import {
   BranchNotFoundError,
   BranchRequiredError,
 } from '@domain/branches/exceptions/branch.exceptions';
+import {
+  OWNER_TEXT_LIMITS,
+  sanitizeFaq,
+  sanitizeOwnerText,
+} from '@domain/agent/prompt/owner-text';
+import { clockTimes } from '@domain/agent/services/offered-times';
 import { DayHours } from '@domain/business-config/entities/business-config.entity';
 import { AgentContext, AgentTool, AgentToolResult } from './agent-tool';
 
@@ -30,6 +36,21 @@ export class GetBusinessInfoAgentTool implements AgentTool {
     context: AgentContext,
   ): Promise<AgentToolResult> {
     const config = await this.getConfig.execute();
+    // Stored as the owner typed it; neutralized here, where it reaches the model.
+    const faq = sanitizeFaq(config.faq);
+    const bookingPolicy = {
+      ...config.bookingPolicy,
+      noShowMessage:
+        sanitizeOwnerText(
+          config.bookingPolicy.noShowMessage,
+          OWNER_TEXT_LIMITS.noShowMessage,
+        ) ?? '',
+    };
+    // A time the owner wrote in an answer ("atendemos hasta las 19:00") is one the agent
+    // may repeat: without it the check on invented times would reject the reply.
+    const faqTimes = clockTimes(
+      [...Object.values(faq), bookingPolicy.noShowMessage].join('\n'),
+    );
 
     try {
       const branch = await this.branchResolver.resolve(
@@ -40,9 +61,12 @@ export class GetBusinessInfoAgentTool implements AgentTool {
         summary: 'Información del negocio encontrada.',
         // Opening and closing times: without them the agent could not say "atendemos
         // hasta las 18:00" without tripping the check on invented times.
-        offerableTimes: Object.values(branch.weeklyHours)
-          .filter((day): day is DayHours => day !== null)
-          .flatMap((day) => [day.start, day.end]),
+        offerableTimes: [
+          ...Object.values(branch.weeklyHours)
+            .filter((day): day is DayHours => day !== null)
+            .flatMap((day) => [day.start, day.end]),
+          ...faqTimes,
+        ],
         data: {
           branch: {
             id: branch.id,
@@ -51,8 +75,8 @@ export class GetBusinessInfoAgentTool implements AgentTool {
             mapsUrl: branch.mapsUrl,
             businessHours: branch.weeklyHours,
           },
-          bookingPolicy: config.bookingPolicy,
-          faq: config.faq,
+          bookingPolicy,
+          faq,
         },
       };
     } catch (error) {
@@ -69,13 +93,14 @@ export class GetBusinessInfoAgentTool implements AgentTool {
           status: 'success',
           summary:
             'Hay varias sucursales: todavía no hay una sola dirección para esta conversación.',
+          offerableTimes: faqTimes,
           data: {
             branches,
-            bookingPolicy: config.bookingPolicy,
-            faq: config.faq,
+            bookingPolicy,
+            faq,
           },
           nextActions: [
-            'Si la clienta pregunta por dirección u horarios de un local, listar las sucursales y fijar una con set_branch.',
+            'Si la persona pregunta por dirección u horarios de un local, listar las sucursales y fijar una con set_branch.',
           ],
         };
       }

@@ -20,6 +20,12 @@ export class ProfessionalResponseDto {
   @ApiProperty()
   name: string;
 
+  @ApiProperty({ nullable: true, type: String, example: 'Dermatología' })
+  specialty: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  bio: string | null;
+
   @ApiProperty()
   isActive: boolean;
 
@@ -34,6 +40,8 @@ export class ProfessionalResponseDto {
     return {
       id: professional.id,
       name: professional.name,
+      specialty: professional.specialty,
+      bio: professional.bio,
       isActive: professional.isActive,
       avatarUrl: professional.avatarStorageKey
         ? `/api/v1/professionals/${professional.id}/avatar?v=${avatarVersion(

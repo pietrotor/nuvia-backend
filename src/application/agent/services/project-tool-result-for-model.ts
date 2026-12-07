@@ -1,5 +1,8 @@
 import { AgentToolResult } from '../tools/agent-tool';
 
+// list_services already emits two hints; the third slot is for the details hint.
+const MAX_NEXT_ACTIONS = 3;
+
 // What the model needs for the next round: status, a one-line summary, and only the
 // fields it must copy into a later tool call. Full payloads stay in agent_traces.
 export function projectToolResultForModel(
@@ -17,7 +20,7 @@ export function projectToolResultForModel(
   }
 
   if (result.nextActions?.length) {
-    projected.nextActions = result.nextActions.slice(0, 2);
+    projected.nextActions = result.nextActions.slice(0, MAX_NEXT_ACTIONS);
   }
 
   return projected;
@@ -38,7 +41,12 @@ function slimData(name: string, data: unknown): unknown {
         'requiresDeposit',
         'professionalNames',
         'branchNames',
+        // book_appointment demands each questionId in `answers`.
+        'bookingQuestions',
+        'hasDetails',
       ]);
+    case 'get_service_details':
+      return slimServiceDetails(data);
     case 'list_professionals':
       return slimList(data, [
         'id',
@@ -46,6 +54,8 @@ function slimData(name: string, data: unknown): unknown {
         'workingDays',
         'branchNames',
         'branchName',
+        'specialty',
+        'bio',
       ]);
     case 'list_branches':
       return slimList(data, ['id', 'name', 'address', 'mapsUrl']);
@@ -141,6 +151,25 @@ function slimUnavailableDays(data: unknown): unknown[] {
     : [];
 }
 
+// A whitelist, not a pass-through: a field added to the tool later reaches the model only
+// when someone decides it should.
+function slimServiceDetails(data: unknown): unknown {
+  if (!isRecord(data)) return data;
+  return {
+    id: data.id,
+    name: data.name,
+    durationMinutes: data.durationMinutes,
+    price: data.price,
+    requiresDeposit: data.requiresDeposit,
+    depositAmount: data.depositAmount,
+    description: data.description,
+    includes: data.includes,
+    excludes: data.excludes,
+    preparation: data.preparation,
+    professionals: data.professionals,
+  };
+}
+
 function slimBusinessInfo(data: unknown): unknown {
   if (!isRecord(data)) return data;
   const branch = isRecord(data.branch)
@@ -149,7 +178,8 @@ function slimBusinessInfo(data: unknown): unknown {
         name: data.branch.name,
         address: data.branch.address,
         mapsUrl: data.branch.mapsUrl,
-        weeklyHours: data.branch.weeklyHours,
+        // get_business_info returns the schedule as `businessHours`.
+        businessHours: data.branch.businessHours,
       }
     : data.branch;
   return {

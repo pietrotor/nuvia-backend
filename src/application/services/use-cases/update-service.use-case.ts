@@ -75,6 +75,10 @@ export class UpdateServiceUseCase {
     // Only what the patch actually carries: an invented `name: undefined` turns a patch
     // that just moves the professionals into an update of no columns at all.
     if (dto.name !== undefined) data.name = dto.name.trim();
+    // Blank text means "nothing to tell the agent": stored as null, not as whitespace.
+    for (const field of ['includes', 'excludes', 'preparation'] as const) {
+      if (dto[field] !== undefined) data[field] = dto[field]?.trim() || null;
+    }
 
     if (dto.requiresDeposit === false) {
       data.depositAmount = null;

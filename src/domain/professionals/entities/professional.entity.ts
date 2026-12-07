@@ -2,6 +2,8 @@ export interface ProfessionalProps {
   id: string;
   tenantId: string;
   name: string;
+  specialty?: string | null;
+  bio?: string | null;
   isActive: boolean;
   avatarStorageKey?: string | null;
   avatarMimeType?: string | null;
@@ -13,6 +15,8 @@ export class Professional {
   public readonly id: string;
   public readonly tenantId: string;
   public readonly name: string;
+  public readonly specialty: string | null;
+  public readonly bio: string | null;
   public readonly isActive: boolean;
   public readonly avatarStorageKey: string | null;
   public readonly avatarMimeType: string | null;
@@ -23,6 +27,8 @@ export class Professional {
     this.id = props.id;
     this.tenantId = props.tenantId;
     this.name = props.name;
+    this.specialty = props.specialty ?? null;
+    this.bio = props.bio ?? null;
     this.isActive = props.isActive;
     this.avatarStorageKey = props.avatarStorageKey ?? null;
     this.avatarMimeType = props.avatarMimeType ?? null;

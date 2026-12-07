@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { BranchResolver } from '@application/branches/services/branch-resolver.service';
 import { ListBranchServicesUseCase } from '@application/branches/use-cases/list-branch-services.use-case';
 import { ListBranchesUseCase } from '@application/branches/use-cases/list-branches.use-case';
+import { ListProfessionalsUseCase } from '@application/professionals/use-cases/list-professionals.use-case';
 import { ListServicesUseCase } from '@application/services/use-cases/list-services.use-case';
 import { BranchNotFoundError } from '@domain/branches/exceptions/branch.exceptions';
 import { resolveEffectiveBranchService } from '@domain/branches/services/effective-branch-service';
@@ -45,7 +46,7 @@ export class ListServicesAgentTool implements AgentTool {
   readonly definition = {
     name: 'list_services',
     description:
-      'Lista servicios activos del negocio (o de la sucursal fijada): duración, precio, seña, profesionales y en qué sucursales se ofrecen. Pasá "query" cuando la clienta nombre un servicio de forma vaga o con otro nombre.',
+      'Lista servicios activos del negocio (o de la sucursal fijada): duración, precio, seña, profesionales y en qué sucursales se ofrecen. Pasá "query" cuando la persona nombre un servicio de forma vaga o con otro nombre.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -53,7 +54,7 @@ export class ListServicesAgentTool implements AgentTool {
         query: {
           type: 'string',
           description:
-            'Texto libre que dijo la clienta (por ejemplo "masaje chino"). Omitilo para listar todos.',
+            'Texto libre que dijo la persona (por ejemplo "masaje chino"). Omitilo para listar todos.',
         },
       },
     },
@@ -64,6 +65,7 @@ export class ListServicesAgentTool implements AgentTool {
     private readonly listBranches: ListBranchesUseCase,
     private readonly listBranchServices: ListBranchServicesUseCase,
     private readonly listServices: ListServicesUseCase,
+    private readonly listProfessionals: ListProfessionalsUseCase,
   ) {}
 
   async execute(
@@ -71,8 +73,16 @@ export class ListServicesAgentTool implements AgentTool {
     context: AgentContext,
   ): Promise<AgentToolResult> {
     const query = optionalString(asObject(input), 'query');
-    const catalog = await this.listServices.execute();
+    const [catalog, professionals] = await Promise.all([
+      this.listServices.execute(),
+      this.listProfessionals.execute(),
+    ]);
     const byId = new Map(catalog.map((service) => [service.id, service]));
+    const activeProfessionalNames = new Map(
+      professionals
+        .filter((professional) => professional.isActive)
+        .map((professional) => [professional.id, professional.name]),
+    );
 
     let branchId: string | null = context.branchId;
     if (branchId) {
@@ -111,10 +121,12 @@ export class ListServicesAgentTool implements AgentTool {
       requiresDeposit: boolean;
       depositAmount: string | null;
       depositPercent: number | null;
-      professionalIds: string[];
+      professionalNames: string[];
       branchNames: string[];
       keywords: string[];
       description: string | null;
+      // Whether get_service_details has anything to say beyond duration and price.
+      hasDetails: boolean;
       bookingQuestions: {
         id: string;
         prompt: string;
@@ -147,10 +159,18 @@ export class ListServicesAgentTool implements AgentTool {
             ? (effective.depositAmount?.display() ?? null)
             : null,
           depositPercent: service.depositPercent,
-          professionalIds: service.professionalIds,
+          professionalNames: service.professionalIds
+            .map((id) => activeProfessionalNames.get(id))
+            .filter((name): name is string => name !== undefined),
           branchNames: [branchName],
           keywords: service.keywords ?? [],
           description: service.description ?? null,
+          hasDetails: [
+            service.description,
+            service.includes,
+            service.excludes,
+            service.preparation,
+          ].some((text) => text !== null && text.trim().length > 0),
           bookingQuestions: service
             .activeBookingQuestions()
             .map((question) => ({
@@ -191,6 +211,7 @@ export class ListServicesAgentTool implements AgentTool {
               ? 'Si no hay match exacto, ofrecer el más parecido y preguntar si es eso.'
               : 'Elegir un servicio antes de buscar horarios.',
             'Si el servicio está en una sola sucursal, avisarlo. Si está en varias, buscar horarios en todas.',
+            'Si preguntan en qué consiste un servicio, qué incluye o cómo prepararse, llamar a get_service_details con su id.',
           ]
         : [
             'No decir que el servicio no existe sin haber buscado: ofrecer los servicios activos o derivar.',

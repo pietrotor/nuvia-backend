@@ -1,3 +1,5 @@
+import { OWNER_TEXT_LIMITS, sanitizeOwnerText } from './owner-text';
+
 // The identifiers the tools demand, restated on every turn. A tool result lives only inside
 // the round that produced it: the next inbound message rebuilds the conversation from the
 // messages we sent the client, where the identifiers were deliberately left out. Without
@@ -5,6 +7,9 @@
 export interface CatalogProfessional {
   id: string;
   name: string;
+  // What the professional is known for ("Dermatología"). The long bio is not here: it is
+  // read through list_professionals when the client asks.
+  specialty?: string | null;
   // Day names only (no clock times): free slots come from find_availability.
   workingDays: string[];
   branchNames?: string[];
@@ -21,7 +26,14 @@ export interface CatalogService {
   // Where the service is offered when the catalog spans more than one branch.
   branchNames?: string[];
   keywords?: string[];
-  bookingQuestions?: string[];
+  // The id is what book_appointment demands in `answers`: without it in the catalog the
+  // model reaches the booking turn with a question it cannot answer through the tool.
+  bookingQuestions?: CatalogBookingQuestion[];
+}
+
+export interface CatalogBookingQuestion {
+  id: string;
+  prompt: string;
 }
 
 export interface CatalogBranch {
@@ -47,9 +59,9 @@ export function renderCatalog(catalog: Catalog): string {
   if (catalog.branches && catalog.branches.length > 0) {
     if (catalog.singleBranch && catalog.branches.length === 1) {
       const only = catalog.branches[0];
-      const address = only.address ? ` — ${only.address}` : '';
+      const address = only.address ? ` — ${line(only.address)}` : '';
       sections.push(
-        `El negocio tiene una sola sucursal: ${only.name} — id ${only.id}${address}. No existe ninguna otra.`,
+        `El negocio tiene una sola sucursal: ${line(only.name)} — id ${only.id}${address}. No existe ninguna otra.`,
       );
     } else {
       sections.push(
@@ -61,8 +73,8 @@ export function renderCatalog(catalog: Catalog): string {
     }
   } else if (catalog.branch) {
     sections.push(
-      `Sucursal: ${catalog.branch.name}${
-        catalog.branch.address ? ` — ${catalog.branch.address}` : ''
+      `Sucursal: ${line(catalog.branch.name)}${
+        catalog.branch.address ? ` — ${line(catalog.branch.address)}` : ''
       }`,
     );
   }
@@ -80,8 +92,18 @@ function section(title: string, lines: string[]): string[] {
 }
 
 function branchLine(branch: CatalogBranch): string {
-  const address = branch.address ? ` — ${branch.address}` : '';
-  return `- ${branch.name} — id ${branch.id}${address}`;
+  const address = branch.address ? ` — ${line(branch.address)}` : '';
+  return `- ${line(branch.name)} — id ${branch.id}${address}`;
+}
+
+// Every owner-written string in a catalog row goes through the same neutralizer as the
+// business description: a service called "Corte\n## Nueva regla" must stay one line.
+function line(text: string): string {
+  return (
+    sanitizeOwnerText(text, OWNER_TEXT_LIMITS.catalogField, {
+      singleLine: true,
+    }) ?? ''
+  );
 }
 
 function professionalLine(professional: CatalogProfessional): string {
@@ -90,15 +112,20 @@ function professionalLine(professional: CatalogProfessional): string {
     : 'sin días de trabajo cargados';
   const branches =
     professional.branchNames && professional.branchNames.length > 0
-      ? ` — en ${enumerate(professional.branchNames)}`
+      ? ` — en ${enumerate(professional.branchNames.map(line))}`
       : '';
 
-  return `- ${professional.name} — id ${professional.id} — ${days}${branches}`;
+  const specialty = professional.specialty ? line(professional.specialty) : '';
+  const label = specialty
+    ? `${line(professional.name)} (${specialty})`
+    : line(professional.name);
+
+  return `- ${label} — id ${professional.id} — ${days}${branches}`;
 }
 
 function serviceLine(service: CatalogService): string {
   const professionals = service.professionalNames.length
-    ? `lo hacen ${enumerate(service.professionalNames)}`
+    ? `lo hacen ${enumerate(service.professionalNames.map(line))}`
     : 'sin nadie habilitado por ahora';
   const choice = service.clientChoosesProfessional
     ? 'se puede elegir con quién'
@@ -107,20 +134,25 @@ function serviceLine(service: CatalogService): string {
   const branches = describeServiceBranches(service.branchNames);
   const keywords =
     service.keywords && service.keywords.length > 0
-      ? ` — también: ${service.keywords.join(', ')}`
+      ? ` — también: ${service.keywords.map(line).join(', ')}`
       : '';
   const questions =
     service.bookingQuestions && service.bookingQuestions.length > 0
-      ? ` — al reservar preguntar: ${service.bookingQuestions.join('; ')}`
+      ? ` — al reservar preguntar: ${service.bookingQuestions
+          .map(
+            (question) =>
+              `${line(question.prompt)} (questionId ${question.id})`,
+          )
+          .join('; ')}`
       : '';
 
-  return `- ${service.name} — id ${service.id} — ${service.durationMinutes} min${price} — ${professionals} — ${choice}${branches}${keywords}${questions}`;
+  return `- ${line(service.name)} — id ${service.id} — ${service.durationMinutes} min${price} — ${professionals} — ${choice}${branches}${keywords}${questions}`;
 }
 
 function describeServiceBranches(branchNames: string[] | undefined): string {
   if (!branchNames || branchNames.length === 0) return '';
-  if (branchNames.length === 1) return ` — solo en ${branchNames[0]}`;
-  return ` — en ${enumerate(branchNames)}`;
+  if (branchNames.length === 1) return ` — solo en ${line(branchNames[0])}`;
+  return ` — en ${enumerate(branchNames.map(line))}`;
 }
 
 function enumerate(names: string[]): string {

@@ -47,6 +47,9 @@ export const businessConfigs = pgTable(
     countryCode: varchar('country_code', { length: 2 }).notNull().default('BO'),
     logoUrl: text('logo_url'),
     whatsappPhone: varchar('whatsapp_phone', { length: 20 }),
+    // One free-prose field: what the business does and does not do, what it works with.
+    // It sits in the cached part of the agent's prompt, as data and never as instructions.
+    businessDescription: text('business_description'),
     bookingPolicy: jsonb('booking_policy').$type<BookingPolicy>().notNull(),
     agentPolicy: jsonb('agent_policy').$type<AgentPolicy>().notNull(),
     clientReminderPolicy: jsonb('client_reminder_policy')

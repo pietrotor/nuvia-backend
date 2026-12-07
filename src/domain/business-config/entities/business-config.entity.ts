@@ -39,8 +39,6 @@ export interface AgentPolicy {
   /** Minutes of staff silence after pause before inbound can auto-resume the bot. 0 = never. */
   handoffAutoResumeMinutes: number;
   emojiPolicy: EmojiPolicy;
-  // Business facts the owner wants the agent to mention. Data, never instructions.
-  businessNotes: string | null;
   // When on, Nuvi mirrors the handoff (bot paused) state onto a WhatsApp Business
   // label, and honours the owner adding/removing that label from her phone.
   // Opt-in per tenant: label sync on Evolution/Baileys is best-effort and must be
@@ -58,12 +56,22 @@ export interface AgentPolicy {
 export const DEFAULT_AGENT_POLICY: AgentPolicy = {
   handoffAutoResumeMinutes: 60,
   emojiPolicy: EmojiPolicy.LIGHT,
-  businessNotes: null,
   humanAttentionLabelSync: false,
   humanAttentionLabelName: DEFAULT_HUMAN_ATTENTION_LABEL_NAME,
   replyPacing: ReplyPacing.NATURAL,
   typingAwareDebounce: false,
 };
+
+// A jsonb column keeps whatever was ever written to it: a key the code no longer knows
+// (the old `businessNotes`) must not survive in the entity and be written back on the
+// next save.
+function knownAgentPolicy(stored: Partial<AgentPolicy> = {}): AgentPolicy {
+  const known = new Set<string>(Object.keys(DEFAULT_AGENT_POLICY));
+  const filtered = Object.fromEntries(
+    Object.entries(stored).filter(([key]) => known.has(key)),
+  );
+  return { ...DEFAULT_AGENT_POLICY, ...filtered };
+}
 
 export interface DayHours {
   start: string;
@@ -91,6 +99,7 @@ export interface BusinessConfigProps {
   countryCode?: string;
   logoUrl?: string | null;
   whatsappPhone?: string | null;
+  businessDescription?: string | null;
   bookingPolicy: BookingPolicy;
   agentPolicy?: Partial<AgentPolicy>;
   clientReminderPolicy?: Partial<ClientReminderPolicy>;
@@ -121,6 +130,9 @@ export class BusinessConfig {
   public readonly countryCode: string;
   public readonly logoUrl: string | null;
   public readonly whatsappPhone: string | null;
+  // What the business does and does not do, in the owner's own prose. Replaces the old
+  // 500-character notes: one place for business information, read by the agent as data.
+  public readonly businessDescription: string | null;
   public readonly bookingPolicy: BookingPolicy;
   public readonly agentPolicy: AgentPolicy;
   public readonly clientReminderPolicy: ClientReminderPolicy;
@@ -143,9 +155,10 @@ export class BusinessConfig {
     this.countryCode = props.countryCode ?? DEFAULT_COUNTRY_CODE;
     this.logoUrl = props.logoUrl ?? null;
     this.whatsappPhone = props.whatsappPhone ?? null;
+    this.businessDescription = props.businessDescription ?? null;
     this.bookingPolicy = props.bookingPolicy;
     // Rows written before a policy field existed only carry part of the object.
-    this.agentPolicy = { ...DEFAULT_AGENT_POLICY, ...props.agentPolicy };
+    this.agentPolicy = knownAgentPolicy(props.agentPolicy);
     this.clientReminderPolicy = mergeClientReminderPolicy(
       props.clientReminderPolicy,
     );

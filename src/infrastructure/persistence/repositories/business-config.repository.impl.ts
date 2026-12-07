@@ -43,6 +43,7 @@ export class DrizzleBusinessConfigRepository
         countryCode: data.countryCode ?? DEFAULT_COUNTRY_CODE,
         logoUrl: data.logoUrl,
         whatsappPhone: data.whatsappPhone,
+        businessDescription: data.businessDescription,
         bookingPolicy: data.bookingPolicy,
         agentPolicy: data.agentPolicy ?? DEFAULT_AGENT_POLICY,
         clientReminderPolicy:

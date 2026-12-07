@@ -9,7 +9,7 @@ export class ExpectDepositReceiptAgentTool implements AgentTool {
   readonly definition = {
     name: 'expect_deposit_receipt',
     description:
-      'Registra para qué cita será la próxima imagen cuando la clienta anuncia que enviará otro comprobante.',
+      'Registra para qué cita será la próxima imagen cuando la persona anuncia que enviará otro comprobante.',
     parameters: {
       type: 'object',
       additionalProperties: false,

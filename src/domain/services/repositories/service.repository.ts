@@ -14,6 +14,11 @@ export interface ServiceBookingQuestionInput {
 export interface CreateServiceData {
   name: string;
   description?: string | null;
+  // Required (null when empty): a caller that forgets them fails typecheck instead of
+  // silently dropping what the owner wrote.
+  includes: string | null;
+  excludes: string | null;
+  preparation: string | null;
   keywords?: string[];
   durationMinutes: number;
   currency: Currency;
@@ -31,6 +36,9 @@ export interface CreateServiceData {
 export interface UpdateServiceData {
   name?: string;
   description?: string | null;
+  includes?: string | null;
+  excludes?: string | null;
+  preparation?: string | null;
   keywords?: string[];
   durationMinutes?: number;
   currency?: Currency;

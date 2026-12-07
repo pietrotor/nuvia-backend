@@ -132,7 +132,7 @@ export class FindAvailabilityAgentTool implements AgentTool {
         preferredAt: {
           type: 'string',
           description:
-            'Hora exacta pedida por la clienta, ISO 8601 con offset del negocio',
+            'Hora exacta pedida por la persona, ISO 8601 con offset del negocio',
         },
         dayPart: {
           type: 'string',
@@ -416,7 +416,7 @@ export class FindAvailabilityAgentTool implements AgentTool {
         segments.length
           ? [
               'Mostrá todos los segments tal cual: los rangos como rangos y las horas aisladas como horas. No agregues options.',
-              'Cuando la clienta elija una hora, volvé a consultar con preferredAt antes de reservar.',
+              'Cuando la persona elija una hora, volvé a consultar con preferredAt antes de reservar.',
             ]
           : dayPart && otherPeriods.length
             ? [
