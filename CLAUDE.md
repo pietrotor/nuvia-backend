@@ -36,19 +36,19 @@ Features are vertical slices across those layers (`appointments`, `deposits`, `a
 ## Commands
 
 ```bash
-yarn install
+pnpm install
 cp .env.template .env
 docker-compose up -d          # Postgres (+ Redis / Evolution when compose is extended)
 
-yarn start:dev
-yarn lint
-yarn typecheck
-yarn test
-yarn test:e2e                 # runs seed; wipes local data
+pnpm start:dev
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:e2e                 # runs seed; wipes local data
 
-yarn db:generate
-yarn db:migrate
-yarn db:studio
+pnpm db:generate
+pnpm db:migrate
+pnpm db:studio
 ```
 
 `POST /api/v1/seed` recreates two test tenants (owner + staff each) plus a superadmin. Password:

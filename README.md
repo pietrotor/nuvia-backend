@@ -2,7 +2,7 @@
 
 REST API for Nuvi: multi-tenant agenda, WhatsApp agent, deposits, and owner panel backend.
 
-Stack: **NestJS 11**, **PostgreSQL**, **Drizzle**, **Redis / BullMQ**, **Evolution API** (WhatsApp). Package manager: **yarn**. Global prefix `/api/v1`. Swagger at `/api/v1/swagger` (disabled when `NODE_ENV=production`).
+Stack: **NestJS 11**, **PostgreSQL**, **Drizzle**, **Redis / BullMQ**, **Evolution API** (WhatsApp). Package manager: **pnpm** (version pinned in `package.json`).. Global prefix `/api/v1`. Swagger at `/api/v1/swagger` (disabled when `NODE_ENV=production`).
 
 This repo is the API only. The panel is `nuvia-frontend` (Vercel). Product and architecture live in the sibling docs of the workspace (`docs/prd-nuvi-v1.md`, `docs/architecture.md`).
 
@@ -10,10 +10,10 @@ This repo is the API only. The panel is `nuvia-frontend` (Vercel). Product and a
 
 ```bash
 cp .env.template .env
-yarn install
+pnpm install
 docker compose up -d          # Postgres (5436), Redis, Evolution (8080)
-yarn db:migrate
-yarn start:dev                # http://localhost:3010
+pnpm db:migrate
+pnpm start:dev                # http://localhost:3010
 ```
 
 `POST /api/v1/seed` recreates test tenants (owner + staff, password `Secreta123`). It **refuses to run in production**.
@@ -28,14 +28,14 @@ docker compose --profile stack up -d --build
 
 | Command | What it does |
 |---|---|
-| `yarn start:dev` | Nest with hot reload |
-| `yarn build` / `yarn start:prod` | Compile and run `dist/main` |
-| `yarn lint` / `yarn lint:check` / `yarn typecheck` | ESLint (fix / CI) + `tsc --noEmit` |
-| `yarn test` / `yarn test:e2e` | Unit tests; e2e **wipes local data** via seed |
-| `yarn db:generate` | New Drizzle migration from schema |
-| `yarn db:migrate` | Apply migrations |
-| `yarn db:studio` | Drizzle Studio |
-| `yarn bootstrap:owner` | Create the first tenant + owner (fails if any tenant exists) |
+| `pnpm start:dev` | Nest with hot reload |
+| `pnpm build` / `pnpm start:prod` | Compile and run `dist/main` |
+| `pnpm lint` / `pnpm lint:check` / `pnpm typecheck` | ESLint (fix / CI) + `tsc --noEmit` |
+| `pnpm test` / `pnpm test:e2e` | Unit tests; e2e **wipes local data** via seed |
+| `pnpm db:generate` | New Drizzle migration from schema |
+| `pnpm db:migrate` | Apply migrations |
+| `pnpm db:studio` | Drizzle Studio |
+| `pnpm bootstrap:owner` | Create the first tenant + owner (fails if any tenant exists) |
 
 ## Production
 

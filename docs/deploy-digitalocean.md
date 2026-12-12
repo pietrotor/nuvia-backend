@@ -67,12 +67,12 @@ docker compose -f docker-compose.prod.yaml exec \
   -e BOOTSTRAP_PASSWORD='…' \
   -e BOOTSTRAP_COUNTRY_CODE=BO \
   -e BOOTSTRAP_TIMEZONE=America/La_Paz \
-  api yarn bootstrap:owner
+  api pnpm bootstrap:owner
 ```
 
 ## GitHub Actions
 
-PRs run lint, typecheck, unit tests, and `yarn build`. Push to `main` (or **Actions → CI → Run workflow**) also deploys.
+PRs run lint, typecheck, unit tests, and `pnpm build`. Push to `main` (or **Actions → CI → Run workflow**) also deploys.
 
 The API image is built on GitHub (the 2 GB droplet should not compile Nest). Actions then `git checkout` that SHA on `/opt/nuvia-backend`, `docker load`s `nuvia/api:prod`, and runs `scripts/prod-release.sh`. Evolution/Caddy still build on the droplet when those files change. `.env` never leaves the server.
 

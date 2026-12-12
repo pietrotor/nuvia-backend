@@ -92,8 +92,8 @@ Siempre chequeá el `undefined` antes de mapear: `return row ? AppointmentMapper
 ## Migraciones
 
 ```bash
-yarn db:generate   # después de tocar cualquier *.schema.ts
-yarn db:migrate
+pnpm db:generate   # después de tocar cualquier *.schema.ts
+pnpm db:migrate
 ```
 
 Nunca edites a mano un `.sql` ya generado ni el `meta/_journal.json`. Toda tabla nueva se exporta desde
