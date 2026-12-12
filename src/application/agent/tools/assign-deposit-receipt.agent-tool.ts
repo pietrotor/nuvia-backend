@@ -17,7 +17,7 @@ export class AssignDepositReceiptAgentTool implements AgentTool {
   readonly definition = {
     name: 'assign_deposit_receipt',
     description:
-      'Asigna o corrige un comprobante a una cita pendiente de seña. Usa receiptProviderMessageId cuando el historial muestre la referencia; si la clienta cita un QR, la cita vinculada al QR prevalece.',
+      'Asigna o corrige un comprobante a una cita pendiente de seña. Usa receiptProviderMessageId cuando el historial muestre la referencia; si la persona cita un QR, la cita vinculada al QR prevalece.',
     parameters: {
       type: 'object',
       additionalProperties: false,

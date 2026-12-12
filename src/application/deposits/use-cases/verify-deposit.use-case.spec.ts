@@ -34,6 +34,9 @@ describe('VerifyDepositUseCase', () => {
       ),
     };
     const reminders = { syncPreVisit: jest.fn() };
+    const calendarSync = {
+      requestSync: jest.fn().mockResolvedValue(undefined),
+    };
     const messaging = {
       sendText: jest.fn().mockResolvedValue({ providerMessageId: 'out-1' }),
     };
@@ -61,6 +64,7 @@ describe('VerifyDepositUseCase', () => {
       reminders as never,
       { record: jest.fn() } as never,
       { changed: jest.fn() } as never,
+      calendarSync as never,
     );
 
     const result = await useCase.execute('a1');
@@ -68,6 +72,7 @@ describe('VerifyDepositUseCase', () => {
     expect(result.status).toBe(AppointmentStatus.CONFIRMED);
     expect(result.depositVerifiedByUserId).toBe('user-1');
     expect(reminders.syncPreVisit).toHaveBeenCalledWith(result);
+    expect(calendarSync.requestSync).toHaveBeenCalledWith(result);
     expect(messaging.sendText).toHaveBeenCalledWith(
       expect.objectContaining({
         outboundClass: OutboundClass.TRANSACTIONAL,

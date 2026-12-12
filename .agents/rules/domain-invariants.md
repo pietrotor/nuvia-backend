@@ -57,10 +57,17 @@ redirige / `Handoff`. Tampoco dice que puede escuchar audios ni ver imágenes: e
 Nombre visible = `BusinessConfig.agentName` (default `"Vale"`), no literal hardcodeado en la lógica.
 
 Estas reglas viven en la **capa de plataforma** del system prompt y son monótonas: el rubro y el negocio
-pueden **agregar** restricciones, nunca quitarlas. Ninguna configuración de un tenant —`agentPolicy.businessNotes`
-incluido— puede contradecirlas, y `SystemPromptBuilder` se niega a componer un prompt sin esa capa
+pueden **agregar** restricciones, nunca quitarlas. Ninguna configuración de un tenant —`BusinessConfig.businessDescription`
+incluida— puede contradecirlas, y `SystemPromptBuilder` se niega a componer un prompt sin esa capa
 (`PromptPlatformLayerMissingError`). El texto de los prompts no se escribe suelto en un servicio: se
 compone por capas desde `PromptCatalogPort`.
+
+**Única excepción, y vive en la capa de plataforma:** el agente puede transmitir **tal cual**, sin
+adaptar ni ampliar, lo que el negocio cargó sobre qué cubre un servicio y cómo prepararse. Es lo que el
+negocio indica, no un consejo del agente. Cualquier pregunta personal sobre ese contenido (idoneidad,
+síntomas, medicación, qué pasa si no se cumple la preparación) se deriva con `request_handoff`. La
+excepción no puede ir en una capa de rubro: un rubro solo agrega restricciones. Se conserva el texto
+literal «No des consejos médicos», que un spec verifica.
 
 ## 6. El pago / verificación corta lo pendiente
 

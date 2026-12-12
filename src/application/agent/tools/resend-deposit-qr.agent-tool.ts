@@ -10,7 +10,7 @@ export class ResendDepositQrAgentTool implements AgentTool {
   readonly definition = {
     name: 'resend_deposit_qr',
     description:
-      'Reenvía el QR de la seña de una cita que espera el pago, cuando la clienta lo pide o dice que no le llegó.',
+      'Reenvía el QR de la seña de una cita que espera el pago, cuando la persona lo pide o dice que no le llegó.',
     parameters: {
       type: 'object',
       additionalProperties: false,

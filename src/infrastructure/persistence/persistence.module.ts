@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 
 import { TENANT_REPOSITORY } from '@domain/tenants/repositories/tenant.repository';
 import { USER_REPOSITORY } from '@domain/users/repositories/user.repository';
+import { VERIFICATION_CODE_REPOSITORY } from '@domain/auth/repositories/verification-code.repository';
 import { AUDIT_LOG_REPOSITORY } from '@domain/audit/repositories/audit-log.repository';
 import { BUSINESS_CONFIG_REPOSITORY } from '@domain/business-config/repositories/business-config.repository';
 import { BRANCH_REPOSITORY } from '@domain/branches/repositories/branch.repository';
@@ -36,6 +37,7 @@ import { TRANSACTION_PORT } from '@domain/common/ports/transaction.port';
 
 import { DrizzleTenantRepository } from './repositories/tenant.repository.impl';
 import { DrizzleUserRepository } from './repositories/user.repository.impl';
+import { DrizzleVerificationCodeRepository } from './repositories/verification-code.repository.impl';
 import { DrizzleAuditLogRepository } from './repositories/audit-log.repository.impl';
 import { DrizzleBusinessConfigRepository } from './repositories/business-config.repository.impl';
 import { DrizzleBranchRepository } from './repositories/branch.repository.impl';
@@ -66,6 +68,10 @@ import { DrizzleAppointmentNotificationSubscriptionRepository } from './reposito
 import { DrizzleAppointmentNotificationEventRepository } from './repositories/appointment-notification-event.repository.impl';
 import { DrizzleAppointmentNotificationDeliveryRepository } from './repositories/appointment-notification-delivery.repository.impl';
 import { DrizzleAppointmentReminderRepository } from './repositories/appointment-reminder.repository.impl';
+import { CALENDAR_CONNECTION_REPOSITORY } from '@domain/calendar-sync/repositories/calendar-connection.repository';
+import { APPOINTMENT_CALENDAR_EVENT_REPOSITORY } from '@domain/calendar-sync/repositories/appointment-calendar-event.repository';
+import { DrizzleCalendarConnectionRepository } from './repositories/calendar-connection.repository.impl';
+import { DrizzleAppointmentCalendarEventRepository } from './repositories/appointment-calendar-event.repository.impl';
 import { DrizzleTransactionAdapter } from './drizzle-transaction.adapter';
 
 @Global()
@@ -73,6 +79,10 @@ import { DrizzleTransactionAdapter } from './drizzle-transaction.adapter';
   providers: [
     { provide: TENANT_REPOSITORY, useClass: DrizzleTenantRepository },
     { provide: USER_REPOSITORY, useClass: DrizzleUserRepository },
+    {
+      provide: VERIFICATION_CODE_REPOSITORY,
+      useClass: DrizzleVerificationCodeRepository,
+    },
     { provide: AUDIT_LOG_REPOSITORY, useClass: DrizzleAuditLogRepository },
     {
       provide: BUSINESS_CONFIG_REPOSITORY,
@@ -172,11 +182,22 @@ import { DrizzleTransactionAdapter } from './drizzle-transaction.adapter';
       provide: APPOINTMENT_REMINDER_REPOSITORY,
       useClass: DrizzleAppointmentReminderRepository,
     },
+    {
+      provide: CALENDAR_CONNECTION_REPOSITORY,
+      useClass: DrizzleCalendarConnectionRepository,
+    },
+    {
+      provide: APPOINTMENT_CALENDAR_EVENT_REPOSITORY,
+      useClass: DrizzleAppointmentCalendarEventRepository,
+    },
     { provide: TRANSACTION_PORT, useClass: DrizzleTransactionAdapter },
   ],
   exports: [
+    CALENDAR_CONNECTION_REPOSITORY,
+    APPOINTMENT_CALENDAR_EVENT_REPOSITORY,
     TENANT_REPOSITORY,
     USER_REPOSITORY,
+    VERIFICATION_CODE_REPOSITORY,
     AUDIT_LOG_REPOSITORY,
     BUSINESS_CONFIG_REPOSITORY,
     BRANCH_REPOSITORY,

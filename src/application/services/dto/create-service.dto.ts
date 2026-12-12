@@ -18,6 +18,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
+import { OWNER_TEXT_LIMITS } from '@domain/agent/prompt/owner-text';
 import { Currency } from '@domain/common/value-objects/currency.vo';
 import { BookingQuestionKind } from '@domain/services/value-objects/booking-question-kind.vo';
 
@@ -68,6 +69,36 @@ export class CreateServiceDto {
   @IsString()
   @MaxLength(2000)
   description?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    description: 'What the service includes. The agent relays it as written',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(OWNER_TEXT_LIMITS.serviceDetail)
+  includes?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    description: 'What the service does not include',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(OWNER_TEXT_LIMITS.serviceDetail)
+  excludes?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    description: 'How to prepare before the appointment. Relayed as written',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(OWNER_TEXT_LIMITS.serviceDetail)
+  preparation?: string | null;
 
   @ApiProperty({
     type: [String],

@@ -19,6 +19,9 @@ export interface RecordMessageData {
 export interface MessageRepository {
   recordIfNew(data: RecordMessageData): Promise<Message | null>;
   hasReplyTo(providerMessageId: string): Promise<boolean>;
+  // Cheapest check that this job still owns the turn: one indexed row, not the
+  // twenty-message history the orchestrator needs for context.
+  lastInbound(conversationId: string): Promise<Message | null>;
   findRecent(conversationId: string, limit: number): Promise<Message[]>;
   findByConversation(
     conversationId: string,

@@ -11,7 +11,7 @@ This repo is the API only. The panel is `nuvia-frontend` (Vercel). Product and a
 ```bash
 cp .env.template .env
 yarn install
-docker compose up -d          # Postgres (5435), Redis, Evolution (8080)
+docker compose up -d          # Postgres (5436), Redis, Evolution (8080)
 yarn db:migrate
 yarn start:dev                # http://localhost:3010
 ```
@@ -90,7 +90,7 @@ docker compose -f docker-compose.prod.yaml logs -f --tail=80 api
 
 Secrets (`JWT_SECRET`, `DB_PASSWORD`, `REDIS_PASSWORD`, `EVOLUTION_API_KEY`, `WEBHOOK_SECRET`) must be hex from `openssl rand -hex 32`. Redis and Evolution connection URIs break on `@`, `:`, or `/` in the password.
 
-`CORS_ORIGINS` must list the panel origins (`https://nuvi.lat`, `https://www.nuvi.lat`). Compose **overrides** `DB_HOST`, `REDIS_*`, `EVOLUTION_API_URL`, `WEBHOOK_PUBLIC_URL`, and local storage path so containers talk on the internal network.
+`CORS_ORIGINS` must list the panel origins (`https://app.nuvi.lat`, `https://nuvi.lat`, `https://www.nuvi.lat`). Compose **overrides** `DB_HOST`, `REDIS_*`, `EVOLUTION_API_URL`, `WEBHOOK_PUBLIC_URL`, and local storage path so containers talk on the internal network.
 
 Storage in V1 is the `api_storage` volume (`STORAGE_DRIVER=local`), not S3.
 

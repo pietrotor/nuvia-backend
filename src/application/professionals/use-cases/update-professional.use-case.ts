@@ -17,6 +17,7 @@ import { ProfessionalNotFoundError } from '@domain/professionals/exceptions/prof
 import {
   PROFESSIONAL_REPOSITORY,
   ProfessionalRepository,
+  UpdateProfessionalData,
 } from '@domain/professionals/repositories/professional.repository';
 import { UpdateProfessionalDto } from '../dto/update-professional.dto';
 
@@ -40,8 +41,13 @@ export class UpdateProfessionalUseCase {
       assertValidWeeklyHours(dto.weeklyHours);
     }
 
-    const data = {
+    // Every field of the DTO is copied explicitly: a field missing here is silently
+    // dropped on save, so the use case spec checks each one.
+    const data: UpdateProfessionalData = {
       name: dto.name?.trim(),
+      specialty:
+        dto.specialty === undefined ? undefined : dto.specialty?.trim() || null,
+      bio: dto.bio === undefined ? undefined : dto.bio?.trim() || null,
       isActive: dto.isActive,
     };
     const updated = await this.professionalRepository.update(id, data);

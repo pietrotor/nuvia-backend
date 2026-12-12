@@ -20,6 +20,7 @@ import {
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
+import { OWNER_TEXT_LIMITS } from '@domain/agent/prompt/owner-text';
 import {
   AgentTone,
   EmojiPolicy,
@@ -55,13 +56,15 @@ export class BookingPolicyDto {
 export class AgentPolicyDto {
   @ApiProperty({
     example: 60,
+    required: false,
     description:
-      'Minutes of staff silence after pause before inbound can auto-resume the bot. 0 disables auto-resume.',
+      'Minutes of staff silence after pause before inbound can auto-resume the bot. 0 disables auto-resume. Omit to keep the current value.',
   })
+  @IsOptional()
   @IsInt()
   @Min(0)
   @Max(10_080)
-  handoffAutoResumeMinutes: number;
+  handoffAutoResumeMinutes?: number;
 
   @ApiProperty({
     enum: EmojiPolicy,
@@ -71,19 +74,6 @@ export class AgentPolicyDto {
   @IsOptional()
   @IsEnum(EmojiPolicy)
   emojiPolicy?: EmojiPolicy;
-
-  @ApiProperty({
-    required: false,
-    nullable: true,
-    example:
-      'Estacionamiento sobre la calle lateral. Atendemos con cita previa.',
-    description:
-      'Business facts the agent may mention. Data, not instructions: platform rules always win',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  businessNotes?: string | null;
 
   @ApiProperty({
     required: false,
@@ -179,6 +169,19 @@ export class UpdateBusinessConfigDto {
   @IsString()
   @MaxLength(20)
   whatsappPhone?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example:
+      'Somos un consultorio de dermatología. Atendemos con cita previa. Trabajamos con las aseguradoras X e Y. No hacemos cirugías.',
+    description:
+      'What the business does and does not do, in free prose. The agent reads it as data, not instructions: platform rules always win',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(OWNER_TEXT_LIMITS.businessDescription)
+  businessDescription?: string | null;
 
   @ApiProperty({ type: BookingPolicyDto, required: false })
   @IsOptional()

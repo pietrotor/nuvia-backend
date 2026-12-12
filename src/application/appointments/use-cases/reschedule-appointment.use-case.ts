@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AuditRecorder } from '@application/audit/services/audit-recorder.service';
+import { CalendarSyncPublisher } from '@application/calendar-sync/services/calendar-sync.publisher';
 import { AgendaEventPublisher } from '@application/realtime/services/agenda-event.publisher';
 import { AuditAction } from '@domain/audit/entities/audit-log.entity';
 import { Appointment } from '@domain/appointments/entities/appointment.entity';
@@ -51,6 +52,7 @@ export class RescheduleAppointmentUseCase {
     private readonly reminders: AppointmentReminderPublisher,
     @Inject(TRANSACTION_PORT)
     private readonly transactions: TransactionPort,
+    private readonly calendarSync: CalendarSyncPublisher,
   ) {}
 
   async execute(
@@ -98,6 +100,7 @@ export class RescheduleAppointmentUseCase {
         current: saved,
       });
       await this.reminders.syncPreVisit(saved);
+      await this.calendarSync.requestSync(saved);
       return saved;
     });
 

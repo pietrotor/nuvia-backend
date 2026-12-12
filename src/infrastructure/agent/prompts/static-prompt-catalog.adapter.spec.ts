@@ -40,6 +40,26 @@ describe('StaticPromptCatalogAdapter', () => {
   });
 
   it.each(categories)(
+    'never hardcodes the word a business uses for the person it serves in %s',
+    async (category) => {
+      const { fragments } = await adapter.findFor(criteriaFor(category));
+      const text = fragments.flatMap((fragment) => fragment.lines).join('\n');
+
+      expect(text).not.toMatch(/\b(clientas?|clientes?|pacientes?)\b/i);
+    },
+  );
+
+  it.each(categories)(
+    'sends service descriptions through get_service_details for %s',
+    async (category) => {
+      const { fragments } = await adapter.findFor(criteriaFor(category));
+      const text = fragments.flatMap((fragment) => fragment.lines).join('\n');
+
+      expect(text).toContain('get_service_details');
+    },
+  );
+
+  it.each(categories)(
     'states the non-negotiable rules for %s',
     async (category) => {
       const set = await adapter.findFor(criteriaFor(category));
@@ -52,7 +72,7 @@ describe('StaticPromptCatalogAdapter', () => {
           agentName: 'Vale',
           tone: AgentTone.WARM,
           emojiPolicy: EmojiPolicy.LIGHT,
-          businessNotes: null,
+          businessDescription: null,
         },
         nowLabel: 'martes, 4 de agosto de 2026, 15:00',
         timezone: 'America/La_Paz',
@@ -93,6 +113,42 @@ describe('StaticPromptCatalogAdapter', () => {
       );
     },
   );
+
+  // The preparation exception relaxes a safety rule, so it can only live in the platform
+  // layer: a category can add limits, never remove them.
+  it('keeps the preparation exception in the platform layer only', async () => {
+    for (const category of categories) {
+      const { fragments } = await adapter.findFor(criteriaFor(category));
+      const textOf = (layer: PromptLayer) =>
+        fragments
+          .filter((fragment) => fragment.layer === layer)
+          .flatMap((fragment) => fragment.lines)
+          .join('\n');
+
+      expect(textOf(PromptLayer.PLATFORM)).toContain(
+        'podés transmitirlo tal cual',
+      );
+      expect(textOf(PromptLayer.PLATFORM)).toContain(
+        'se deriva con request_handoff',
+      );
+      expect(textOf(PromptLayer.CATEGORY)).not.toContain(
+        'transmitirlo tal cual',
+      );
+    }
+  });
+
+  it('lets business facts in the prompt count as a source next to the tools', async () => {
+    const { fragments } = await adapter.findFor(
+      criteriaFor(BusinessCategory.DEFAULT),
+    );
+    const platform = fragments
+      .filter((fragment) => fragment.layer === PromptLayer.PLATFORM)
+      .flatMap((fragment) => fragment.lines)
+      .join('\n');
+
+    expect(platform).not.toContain('salen siempre de las herramientas');
+    expect(platform).toContain('información que el negocio escribió');
+  });
 
   it('uses progressive disclosure for availability conversations', async () => {
     const { fragments } = await adapter.findFor(

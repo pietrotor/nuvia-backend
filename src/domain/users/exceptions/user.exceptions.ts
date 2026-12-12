@@ -42,6 +42,13 @@ export class CannotDemoteLastOwnerError extends ValidationError {
   }
 }
 
+// A validation error, not a 401: the session is still valid, and clients read 401 as a dead one.
+export class CurrentPasswordIncorrectError extends ValidationError {
+  constructor() {
+    super(ErrorCode.CURRENT_PASSWORD_INCORRECT);
+  }
+}
+
 export class SuperadminCannotBelongToTenantError extends ValidationError {
   constructor() {
     super(ErrorCode.SUPERADMIN_CANNOT_BELONG_TO_TENANT);

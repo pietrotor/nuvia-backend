@@ -14,6 +14,7 @@ export class UserMapper {
       password: row.password,
       role: row.role as Role,
       isActive: row.isActive,
+      passwordChangedAt: row.passwordChangedAt,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     });

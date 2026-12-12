@@ -9,6 +9,7 @@ import { CancelAppointmentAgentTool } from '@application/agent/tools/cancel-appo
 import { ConfirmClientNameAgentTool } from '@application/agent/tools/confirm-client-name.agent-tool';
 import { FindAvailabilityAgentTool } from '@application/agent/tools/find-availability.agent-tool';
 import { GetBusinessInfoAgentTool } from '@application/agent/tools/get-business-info.agent-tool';
+import { GetServiceDetailsAgentTool } from '@application/agent/tools/get-service-details.agent-tool';
 import { ListBookingAttendeesAgentTool } from '@application/agent/tools/list-booking-attendees.agent-tool';
 import { ListBranchesAgentTool } from '@application/agent/tools/list-branches.agent-tool';
 import { ListMyAppointmentsAgentTool } from '@application/agent/tools/list-my-appointments.agent-tool';
@@ -37,6 +38,7 @@ const tools = [
   ListBranchesAgentTool,
   SetBranchAgentTool,
   ListServicesAgentTool,
+  GetServiceDetailsAgentTool,
   ListProfessionalsAgentTool,
   GetBusinessInfoAgentTool,
   FindAvailabilityAgentTool,

@@ -27,7 +27,7 @@ export class RescheduleAppointmentAgentTool implements AgentTool {
   readonly definition = {
     name: 'reschedule_appointment',
     description:
-      'Mueve una cita existente a otro horario disponible, tras confirmación explícita de la clienta.',
+      'Mueve una cita existente a otro horario disponible, tras confirmación explícita de la persona.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -40,12 +40,12 @@ export class RescheduleAppointmentAgentTool implements AgentTool {
         },
         professionalId: {
           type: 'string',
-          description: 'Solo si la clienta acepta otra profesional',
+          description: 'Solo si la persona acepta otra profesional',
         },
         branchId: {
           type: 'string',
           description:
-            'Solo si la clienta quiere cambiar de sucursal. Si se omite, se mantiene la de la cita (o la de la conversación).',
+            'Solo si la persona quiere cambiar de sucursal. Si se omite, se mantiene la de la cita (o la de la conversación).',
         },
         confirmedByClient: {
           type: 'boolean',

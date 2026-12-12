@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { PhoneNumberService } from '@application/common/services/phone-number.service';
 import { AuditRecorder } from '@application/audit/services/audit-recorder.service';
-import { sanitizeBusinessNotes } from '@domain/agent/prompt/sanitize-business-notes';
 import { AuditAction } from '@domain/audit/entities/audit-log.entity';
 import {
   AgentPolicy,
@@ -42,6 +41,12 @@ export class UpdateBusinessConfigUseCase {
       ...dto,
       slug: dto.slug?.trim(),
       agentName: dto.agentName?.trim(),
+      // Stored as the owner typed it (trimmed, empty means none): sanitizing happens when
+      // the prompt is composed, so the panel never shows her text changed.
+      businessDescription:
+        dto.businessDescription === undefined
+          ? undefined
+          : dto.businessDescription?.trim() || null,
       countryCode: dto.countryCode
         ? this.phoneNumbers.assertCountryCode(dto.countryCode)
         : undefined,
@@ -83,14 +88,7 @@ export class UpdateBusinessConfigUseCase {
     current: AgentPolicy,
     patch: AgentPolicyDto,
   ): AgentPolicy {
-    return {
-      ...current,
-      ...patch,
-      businessNotes:
-        patch.businessNotes === undefined
-          ? current.businessNotes
-          : sanitizeBusinessNotes(patch.businessNotes),
-    };
+    return { ...current, ...patch };
   }
 
   private mergeClientReminderPolicy(

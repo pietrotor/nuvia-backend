@@ -18,6 +18,9 @@ export const professionals = pgTable(
       .notNull()
       .references(() => tenants.id, { onDelete: 'cascade' }),
     name: varchar('name', { length: 255 }).notNull(),
+    // Short label ("Dermatología"), small enough to sit in the agent's catalog every turn.
+    specialty: varchar('specialty', { length: 255 }),
+    bio: text('bio'),
     // ObjectStoragePort key. The panel downloads via GET /professionals/:id/avatar,
     // so a provider URL never lands in the database.
     avatarStorageKey: text('avatar_storage_key'),

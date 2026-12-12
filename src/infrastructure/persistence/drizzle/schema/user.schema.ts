@@ -31,6 +31,9 @@ export const users = pgTable(
     password: varchar('password', { length: 255 }).notNull(),
     role: roleEnum('role').notNull().default('staff'),
     isActive: boolean('is_active').notNull().default(true),
+    // Set when the password is reset (or otherwise rotated) so JWTs minted
+    // earlier can be rejected without a refresh-token store.
+    passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

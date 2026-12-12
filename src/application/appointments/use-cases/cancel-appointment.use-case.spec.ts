@@ -63,6 +63,7 @@ describe('CancelAppointmentUseCase', () => {
   let audit: jest.Mocked<Pick<AuditRecorder, 'record'>>;
   let notifications: { recordCancelled: jest.Mock };
   let useCase: CancelAppointmentUseCase;
+  let calendarSync: { requestSync: jest.Mock };
 
   beforeEach(() => {
     appointmentRepository = {
@@ -101,6 +102,7 @@ describe('CancelAppointmentUseCase', () => {
       now: () => new Date('2026-08-02T00:00:00.000Z'),
     };
 
+    calendarSync = { requestSync: jest.fn().mockResolvedValue(undefined) };
     useCase = new CancelAppointmentUseCase(
       appointmentRepository as unknown as AppointmentRepository,
       serviceRepository as unknown as ServiceRepository,
@@ -111,6 +113,7 @@ describe('CancelAppointmentUseCase', () => {
       notifications as never,
       { cancelOpen: jest.fn().mockResolvedValue(undefined) } as never,
       { run: (fn: () => Promise<unknown>) => fn() } as never,
+      calendarSync as never,
     );
   });
 
@@ -125,6 +128,7 @@ describe('CancelAppointmentUseCase', () => {
       }),
     );
     expect(notifications.recordCancelled).toHaveBeenCalled();
+    expect(calendarSync.requestSync).toHaveBeenCalledWith(result.appointment);
   });
 
   it('flags the deposit as at risk when cancelling outside the window', async () => {

@@ -63,6 +63,7 @@ import {
 import { AgentPromptComposer } from './agent-prompt.composer';
 import { AgentToolRegistry } from './agent-tool.registry';
 import { AgentTraceDraft } from './agent-trace.draft';
+import { endOnClientTurn } from './model-transcript';
 import { projectToolResultForModel } from './project-tool-result-for-model';
 
 const MAX_TOOL_ROUNDS = 5;
@@ -96,6 +97,11 @@ export interface AgentResponse {
   promptFingerprint: string;
   // Outbounds the tools decided are due, sent after this answer.
   followUps: AgentFollowUp[];
+  // True when a tool proved a mutation this turn. The reply use case still
+  // sends the confirmation even if a newer inbound superseded the trigger.
+  committedMutation: boolean;
+  // True when a newer inbound arrived mid-turn and nothing had committed yet.
+  abortedSuperseded?: boolean;
 }
 
 // Everything the tool loop accumulates across rounds, including the retry.
@@ -112,6 +118,8 @@ interface AgentSession {
   // Once claims force a handoff, keep the safe fallback — do not overwrite it with a
   // receipt from an earlier successful tool in the same turn.
   claimHandoff: boolean;
+  // Set when a newer inbound lands mid-turn and nothing has committed yet.
+  abortedSuperseded: boolean;
 }
 
 @Injectable()
@@ -154,6 +162,7 @@ export class AgentOrchestrator {
       await this.persistTrace(
         draft.finish({
           text: response.text,
+          reason: response.abortedSuperseded ? 'aborted_superseded' : undefined,
           endedAt: this.clock.now(),
         }),
       );
@@ -198,7 +207,7 @@ export class AgentOrchestrator {
       messages: [
         { role: 'system', content: prompt.staticText, cacheable: true },
         { role: 'system', content: prompt.volatileText },
-        ...history.map<LlmMessage>((message) => ({
+        ...endOnClientTurn(history).map<LlmMessage>((message) => ({
           role:
             message.direction === MessageDirection.INBOUND
               ? 'user'
@@ -215,6 +224,7 @@ export class AgentOrchestrator {
       offerableTimes: trigger.text ? clockTimes(trigger.text) : [],
       forbidsUnlistedClockTimes: false,
       claimHandoff: false,
+      abortedSuperseded: false,
     };
 
     const answer = await this.answerWithTools(
@@ -223,7 +233,27 @@ export class AgentOrchestrator {
       draft,
       'initial',
     );
+    if (session.abortedSuperseded) {
+      return {
+        text: '',
+        promptFingerprint: prompt.fingerprint,
+        followUps: [],
+        committedMutation: session.committedActions.length > 0,
+        abortedSuperseded: true,
+      };
+    }
+
     const claimed = await this.verifyClaims(answer, session, context, draft);
+    if (session.abortedSuperseded) {
+      return {
+        text: '',
+        promptFingerprint: prompt.fingerprint,
+        followUps: [],
+        committedMutation: session.committedActions.length > 0,
+        abortedSuperseded: true,
+      };
+    }
+
     const confirmed = this.applyDeterministicConfirmation(claimed, session);
     const text = await this.verifyOfferedTimes(
       confirmed,
@@ -231,11 +261,21 @@ export class AgentOrchestrator {
       context,
       draft,
     );
+    if (session.abortedSuperseded) {
+      return {
+        text: '',
+        promptFingerprint: prompt.fingerprint,
+        followUps: [],
+        committedMutation: session.committedActions.length > 0,
+        abortedSuperseded: true,
+      };
+    }
 
     return {
       text: toWhatsAppText(text),
       promptFingerprint: prompt.fingerprint,
       followUps: session.followUps,
+      committedMutation: session.committedActions.length > 0,
     };
   }
 
@@ -467,6 +507,17 @@ export class AgentOrchestrator {
     firstChoice: LlmToolChoice = 'auto',
   ): Promise<string> {
     for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+      if (
+        round > 0 &&
+        context.isSuperseded &&
+        (await context.isSuperseded()) &&
+        session.committedActions.length === 0
+      ) {
+        session.abortedSuperseded = true;
+        draft.setPendingOutcome('aborted_superseded');
+        return '';
+      }
+
       const toolChoice = round === 0 ? firstChoice : 'auto';
       draft.recordLlmRequest({
         round,

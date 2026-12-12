@@ -1,4 +1,4 @@
-FROM node:20-bookworm-slim AS builder
+FROM node:22-bookworm-slim AS builder
 
 RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 
@@ -14,7 +14,7 @@ RUN yarn install --frozen-lockfile
 COPY . .
 RUN yarn build
 
-FROM node:20-bookworm-slim AS runtime
+FROM node:22-bookworm-slim AS runtime
 
 RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 

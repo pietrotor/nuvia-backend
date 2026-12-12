@@ -1,6 +1,7 @@
 export * from './tenant.schema';
 export * from './professional.schema';
 export * from './user.schema';
+export * from './verification-code.schema';
 export * from './audit-log.schema';
 export * from './currency.schema';
 export * from './business-config.schema';
@@ -14,6 +15,7 @@ export * from './appointment.schema';
 export * from './deposit-receipt.schema';
 export * from './appointment-notification.schema';
 export * from './appointment-reminder.schema';
+export * from './calendar-sync.schema';
 export * from './conversation.schema';
 export * from './agent-trace.schema';
 export * from './plan.schema';

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AuditRecorder } from '@application/audit/services/audit-recorder.service';
+import { CalendarSyncPublisher } from '@application/calendar-sync/services/calendar-sync.publisher';
 import { AgendaEventPublisher } from '@application/realtime/services/agenda-event.publisher';
 import { AppointmentReminderPublisher } from '@application/reminders/services/appointment-reminder.publisher';
 import { Appointment } from '@domain/appointments/entities/appointment.entity';
@@ -68,6 +69,7 @@ export class VerifyDepositUseCase {
     private readonly reminders: AppointmentReminderPublisher,
     private readonly audit: AuditRecorder,
     private readonly agendaEvents: AgendaEventPublisher,
+    private readonly calendarSync: CalendarSyncPublisher,
   ) {}
 
   async execute(appointmentId: string): Promise<Appointment> {
@@ -94,6 +96,7 @@ export class VerifyDepositUseCase {
         throw new Error('Deposit confirmation could not be persisted');
       }
       await this.reminders.syncPreVisit(confirmed);
+      await this.calendarSync.requestSync(confirmed);
       return { current, confirmed };
     });
     const appointment = result.confirmed;

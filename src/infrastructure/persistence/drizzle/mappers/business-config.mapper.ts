@@ -20,6 +20,7 @@ export class BusinessConfigMapper {
       countryCode: row.countryCode,
       logoUrl: row.logoUrl,
       whatsappPhone: row.whatsappPhone,
+      businessDescription: row.businessDescription,
       bookingPolicy: row.bookingPolicy,
       agentPolicy: row.agentPolicy,
       clientReminderPolicy: row.clientReminderPolicy,

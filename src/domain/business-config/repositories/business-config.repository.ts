@@ -18,6 +18,9 @@ export interface CreateBusinessConfigData {
   countryCode?: string;
   logoUrl?: string | null;
   whatsappPhone?: string | null;
+  // Required (null when empty): a caller that forgets it fails typecheck instead of
+  // silently dropping the field on create.
+  businessDescription: string | null;
   bookingPolicy: BookingPolicy;
   agentPolicy?: AgentPolicy;
   clientReminderPolicy?: ClientReminderPolicy;
@@ -37,6 +40,7 @@ export interface UpdateBusinessConfigData {
   countryCode?: string;
   logoUrl?: string | null;
   whatsappPhone?: string | null;
+  businessDescription?: string | null;
   bookingPolicy?: BookingPolicy;
   agentPolicy?: AgentPolicy;
   clientReminderPolicy?: ClientReminderPolicy;

@@ -8,6 +8,9 @@ export interface ServiceProps {
   tenantId: string;
   name: string;
   description?: string | null;
+  includes?: string | null;
+  excludes?: string | null;
+  preparation?: string | null;
   keywords?: string[];
   durationMinutes: number;
   currency: Currency;
@@ -29,6 +32,10 @@ export class Service {
   public readonly tenantId: string;
   public readonly name: string;
   public readonly description: string | null;
+  // What the owner tells the agent about the service, relayed as written.
+  public readonly includes: string | null;
+  public readonly excludes: string | null;
+  public readonly preparation: string | null;
   public readonly keywords: string[];
   public readonly durationMinutes: number;
   public readonly price: Money;
@@ -49,6 +56,9 @@ export class Service {
     this.tenantId = props.tenantId;
     this.name = props.name;
     this.description = props.description ?? null;
+    this.includes = props.includes ?? null;
+    this.excludes = props.excludes ?? null;
+    this.preparation = props.preparation ?? null;
     this.keywords = props.keywords ?? [];
     this.durationMinutes = props.durationMinutes;
     // One currency per service: taking it from a single prop is what makes a deposit

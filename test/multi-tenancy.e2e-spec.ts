@@ -33,6 +33,9 @@ describe('Multi-tenancy (e2e)', () => {
   };
 
   beforeAll(async () => {
+    // The public Google callback always ends in a redirect to the panel.
+    process.env.PANEL_PUBLIC_URL = 'http://panel.test';
+
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -223,7 +226,7 @@ describe('Multi-tenancy (e2e)', () => {
       .expect(200);
   });
 
-  it('keeps the agent voice of one tenant out of the other', async () => {
+  it('keeps the agent voice and business description of one tenant out of the other', async () => {
     await request(app.getHttpServer())
       .patch('/api/v1/business-config')
       .set('Authorization', `Bearer ${ritmoOwner}`)
@@ -231,8 +234,8 @@ describe('Multi-tenancy (e2e)', () => {
         agentPolicy: {
           handoffAutoResumeMinutes: 30,
           emojiPolicy: 'none',
-          businessNotes: '## Parqueo **atrás**',
         },
+        businessDescription: "Parqueo atrás.\n\nTrabajamos con L'Oréal.",
       })
       .expect(200);
 
@@ -248,10 +251,57 @@ describe('Multi-tenancy (e2e)', () => {
     expect(glow.body.agentPolicy).toMatchObject({
       handoffAutoResumeMinutes: 30,
       emojiPolicy: 'none',
-      businessNotes: 'Parqueo atrás',
     });
+    // Stored as typed: sanitizing happens when the prompt is composed.
+    expect(glow.body.businessDescription).toBe(
+      "Parqueo atrás.\n\nTrabajamos con L'Oréal.",
+    );
     expect(luna.body.agentPolicy.emojiPolicy).toBe('light');
-    expect(luna.body.agentPolicy.businessNotes).toBeNull();
+    expect(luna.body.businessDescription).not.toContain('Parqueo atrás');
+  });
+
+  it('rejects the retired businessNotes key', async () => {
+    await request(app.getHttpServer())
+      .patch('/api/v1/business-config')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({ agentPolicy: { businessNotes: 'viejo' } })
+      .expect(400);
+  });
+
+  it('saves the answers section payload the panel sends', async () => {
+    const before = await request(app.getHttpServer())
+      .get('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+
+    // Exactly what AnswersSection submits: the FAQ and the description at the top level,
+    // with no agentPolicy at all (so no auto-resume minutes either).
+    await request(app.getHttpServer())
+      .patch('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .send({
+        faq: { pagos: 'Aceptamos QR.' },
+        businessDescription: 'Atendemos con cita previa.',
+      })
+      .expect(200);
+
+    // A partial agentPolicy without the minutes must save too, and keep the stored value.
+    await request(app.getHttpServer())
+      .patch('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .send({ agentPolicy: { emojiPolicy: 'light' } })
+      .expect(200);
+
+    const after = await request(app.getHttpServer())
+      .get('/api/v1/business-config')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+
+    expect(after.body.faq).toEqual({ pagos: 'Aceptamos QR.' });
+    expect(after.body.businessDescription).toBe('Atendemos con cita previa.');
+    expect(after.body.agentPolicy.handoffAutoResumeMinutes).toBe(
+      before.body.agentPolicy.handoffAutoResumeMinutes,
+    );
   });
 
   it('an owner can configure the catalog with valid E1 rules', async () => {
@@ -348,6 +398,78 @@ describe('Multi-tenancy (e2e)', () => {
       .patch(`/api/v1/services/${foreignServiceId}`)
       .set('Authorization', `Bearer ${ritmoOwner}`)
       .send({ name: 'No permitido' })
+      .expect(404);
+  });
+
+  it('the details of a service and the bio of a professional never cross tenants', async () => {
+    // The plan caps how many professionals and services a tenant can create, so the
+    // test edits the ones the seed already gave it.
+    const professionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(200);
+    const professionalId: string = professionals.body[0].id;
+
+    const professional = await request(app.getHttpServer())
+      .patch(`/api/v1/professionals/${professionalId}`)
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({ specialty: 'Dermatología', bio: 'Bio exclusiva de Glow' })
+      .expect(200);
+    expect(professional.body).toMatchObject({
+      specialty: 'Dermatología',
+      bio: 'Bio exclusiva de Glow',
+    });
+
+    // The update copies each field one by one: an unrelated edit must keep both.
+    const renamed = await request(app.getHttpServer())
+      .patch(`/api/v1/professionals/${professionalId}`)
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({ bio: 'Bio actualizada de Glow' })
+      .expect(200);
+    expect(renamed.body).toMatchObject({
+      specialty: 'Dermatología',
+      bio: 'Bio actualizada de Glow',
+    });
+
+    const services = await request(app.getHttpServer())
+      .get('/api/v1/services')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(200);
+    const service = await request(app.getHttpServer())
+      .patch(`/api/v1/services/${services.body[0].id}`)
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .send({
+        includes: 'Incluye detalle exclusivo de Glow',
+        excludes: 'No incluye estudios',
+        preparation: 'Venir en ayunas',
+      })
+      .expect(200);
+    expect(service.body).toMatchObject({
+      includes: 'Incluye detalle exclusivo de Glow',
+      excludes: 'No incluye estudios',
+      preparation: 'Venir en ayunas',
+    });
+
+    const luna = await request(app.getHttpServer())
+      .get('/api/v1/services')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+    const lunaProfessionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+
+    expect(JSON.stringify(luna.body)).not.toContain('Glow');
+    expect(JSON.stringify(lunaProfessionals.body)).not.toContain(
+      'Bio exclusiva',
+    );
+    expect(JSON.stringify(lunaProfessionals.body)).not.toContain(
+      'Bio actualizada',
+    );
+    await request(app.getHttpServer())
+      .patch(`/api/v1/services/${service.body.id}`)
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .send({ preparation: 'No permitido' })
       .expect(404);
   });
 
@@ -612,6 +734,79 @@ describe('Multi-tenancy (e2e)', () => {
       .set('Authorization', `Bearer ${ritmoOwner}`)
       .expect(200);
     expect(activeList.body).toEqual([]);
+  });
+
+  it('keeps the Google Calendar connection of a professional inside its tenant', async () => {
+    const pasitosProfessionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${pasitosOwner}`)
+      .expect(200);
+    const foreignProfessionalId = pasitosProfessionals.body[0].id;
+    const ownProfessionals = await request(app.getHttpServer())
+      .get('/api/v1/professionals')
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(200);
+    const ownProfessionalId = ownProfessionals.body[0].id;
+    const connectionPath = (id: string) =>
+      `/api/v1/professionals/${id}/calendar-connection`;
+
+    // The owner of A can neither read, start nor remove the connection of B.
+    await request(app.getHttpServer())
+      .get(connectionPath(foreignProfessionalId))
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(404);
+    await request(app.getHttpServer())
+      .post(connectionPath(foreignProfessionalId))
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(connectionPath(foreignProfessionalId))
+      .set('Authorization', `Bearer ${ritmoOwner}`)
+      .expect(404);
+
+    // Staff reads the status but cannot start or remove a connection.
+    const status = await request(app.getHttpServer())
+      .get(connectionPath(ownProfessionalId))
+      .set('Authorization', `Bearer ${ritmoStaff}`)
+      .expect(200);
+    expect(status.body).toEqual({
+      connected: false,
+      status: null,
+      accountEmail: null,
+      connectedAt: null,
+      lastErrorCode: null,
+    });
+    await request(app.getHttpServer())
+      .post(connectionPath(ownProfessionalId))
+      .set('Authorization', `Bearer ${ritmoStaff}`)
+      .expect(403);
+    await request(app.getHttpServer())
+      .delete(connectionPath(ownProfessionalId))
+      .set('Authorization', `Bearer ${ritmoStaff}`)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get(connectionPath(ownProfessionalId))
+      .expect(401);
+  });
+
+  it('sends the Google callback back to the panel without trusting the request', async () => {
+    // A state nobody issued (forged or already used) connects nothing.
+    const forged = await request(app.getHttpServer())
+      .get('/api/v1/calendar-connections/google/callback')
+      .query({ code: 'code', state: 'forged-state' })
+      .expect(302);
+    expect(forged.headers.location).toBe(
+      'http://panel.test/app/professionals?calendar=error&reason=CALENDAR_AUTHORIZATION_INVALID',
+    );
+
+    const denied = await request(app.getHttpServer())
+      .get('/api/v1/calendar-connections/google/callback')
+      .query({ error: 'access_denied' })
+      .expect(302);
+    expect(denied.headers.location).toBe(
+      'http://panel.test/app/professionals?calendar=error&reason=access_denied',
+    );
   });
 
   it('rejects a request with no token', async () => {

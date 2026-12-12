@@ -60,4 +60,18 @@ describe('unofferedTimes', () => {
       }),
     ).toEqual([]);
   });
+
+  describe('times the owner wrote in a service text', () => {
+    it('lets the answer repeat a time that came from get_service_details', () => {
+      expect(
+        unofferedTimes('Llegá entre las 9:00 y las 9:15.', ['09:00', '09:15']),
+      ).toEqual([]);
+    });
+
+    it('still catches a time the owner never wrote', () => {
+      expect(unofferedTimes('Llegá a las 8:30.', ['09:00', '09:15'])).toEqual([
+        '08:30',
+      ]);
+    });
+  });
 });

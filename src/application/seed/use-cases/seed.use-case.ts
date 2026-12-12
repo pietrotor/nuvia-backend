@@ -153,6 +153,9 @@ type SeedService = {
   durationMinutes: number;
   price: string;
   description?: string;
+  includes?: string;
+  excludes?: string;
+  preparation?: string;
   keywords?: string[];
   requiresDeposit?: boolean;
   depositAmount?: string;
@@ -197,9 +200,13 @@ type SeedFixture = {
   owner: { name: string; email: string; phone?: string };
   staff: { name: string; email: string; phone?: string }[];
   faq: Record<string, string>;
+  // What the business does and does not do, in prose: what the agent answers from.
+  businessDescription: string;
   professionals: {
     key: string;
     name: string;
+    specialty?: string;
+    bio?: string;
     weeklyHours: WeeklyHours;
     isActive?: boolean;
   }[];
@@ -253,10 +260,28 @@ const FIXTURES: SeedFixture[] = [
       primeros_pasos:
         'Si es tu primera vez, la consulta de evaluación facial es gratis y dura 20 minutos.',
     },
+    businessDescription:
+      'Somos un centro de estética en Cochabamba con dos locales. Hacemos tratamientos faciales, depilación láser, manicure, pedicure y maquillaje. No hacemos cirugías ni procedimientos médicos invasivos. Trabajamos con productos de las marcas Dermalogica y Medik8. Atendemos solo con cita previa y no aceptamos pagos con tarjeta.\n\nNo atendemos a menores de 16 años sin un adulto acompañante.',
     professionals: [
-      { key: 'camila', name: 'Camila Rojas', weeklyHours: WEEKDAY_9_18 },
-      { key: 'daniela', name: 'Daniela Soto', weeklyHours: WEEKDAY_10_19 },
-      { key: 'valeria', name: 'Valeria Mamani', weeklyHours: AFTERNOON_HOURS },
+      {
+        key: 'camila',
+        name: 'Camila Rojas',
+        specialty: 'Estética facial',
+        bio: 'Cosmetóloga con 8 años de experiencia en tratamientos faciales.',
+        weeklyHours: WEEKDAY_9_18,
+      },
+      {
+        key: 'daniela',
+        name: 'Daniela Soto',
+        specialty: 'Manos, pies y maquillaje',
+        weeklyHours: WEEKDAY_10_19,
+      },
+      {
+        key: 'valeria',
+        name: 'Valeria Mamani',
+        specialty: 'Depilación láser y masajes',
+        weeklyHours: AFTERNOON_HOURS,
+      },
       { key: 'jimena', name: 'Jimena Torrez', weeklyHours: MORNING_ONLY },
       {
         key: 'natalia',
@@ -271,6 +296,13 @@ const FIXTURES: SeedFixture[] = [
         name: 'Limpieza facial profunda',
         durationMinutes: 60,
         price: '150.00',
+        description:
+          'Limpieza facial profunda para renovar la piel y destapar poros.',
+        includes:
+          'Higiene, vapor, extracción, mascarilla según el tipo de piel y protector solar.',
+        excludes: 'No incluye tratamientos con aparatología.',
+        preparation:
+          'Venir sin maquillaje si es posible y avisar si estás usando algún tratamiento para la piel.',
         professionalKeys: ['camila', 'valeria', 'jimena'],
       },
       {
@@ -338,6 +370,9 @@ const FIXTURES: SeedFixture[] = [
         name: 'Depilación láser axilas',
         durationMinutes: 30,
         price: '120.00',
+        includes: 'Una sesión de láser en ambas axilas.',
+        preparation:
+          'Rasurar la zona el día anterior. No tomar sol ni usar cremas en la zona en las 48 horas previas.',
         professionalKeys: ['valeria', 'jimena'],
       },
       {
@@ -601,9 +636,21 @@ const FIXTURES: SeedFixture[] = [
       pareja:
         'El ritual spa pareja incluye dos camillas simultáneas; pedimos seña del 20%.',
     },
+    businessDescription:
+      'Somos un spa de bienestar en Cochabamba. Hacemos masajes, faciales, envolturas y rituales de relajación. No damos tratamientos médicos ni terapéuticos. Tenemos cochera propia para quienes tienen cita. Aceptamos pagos por QR y en efectivo.',
     professionals: [
-      { key: 'sofia', name: 'Sofía Arce', weeklyHours: WEEKEND_INCLUSIVE },
-      { key: 'andrea', name: 'Andrea Flores', weeklyHours: WEEKDAY_10_19 },
+      {
+        key: 'sofia',
+        name: 'Sofía Arce',
+        specialty: 'Masoterapia',
+        weeklyHours: WEEKEND_INCLUSIVE,
+      },
+      {
+        key: 'andrea',
+        name: 'Andrea Flores',
+        specialty: 'Faciales y tratamientos corporales',
+        weeklyHours: WEEKDAY_10_19,
+      },
       { key: 'lucia', name: 'Lucía Quispe', weeklyHours: AFTERNOON_HOURS },
     ],
     services: [
@@ -612,6 +659,10 @@ const FIXTURES: SeedFixture[] = [
         name: 'Masaje descontracturante',
         durationMinutes: 60,
         price: '170.00',
+        includes:
+          'Masaje de presión firme en espalda, cuello y hombros, con aceites.',
+        preparation:
+          'Llegar 10 minutos antes y avisar si tenés alguna molestia puntual.',
         professionalKeys: ['sofia', 'lucia'],
       },
       {
@@ -830,9 +881,21 @@ const FIXTURES: SeedFixture[] = [
       estudios:
         'Los laboratorios y las imágenes se interpretan en consultorio. El asistente no lee resultados por WhatsApp.',
     },
+    businessDescription:
+      'Somos una clínica médica en Cochabamba con consultas de medicina interna, adulto mayor, pediatría, urología, traumatología y ginecología. Trabajamos de forma particular: no tenemos convenio directo con aseguradoras como Nacional Seguros ni Alianza, pero damos el recibo de la consulta para que el paciente gestione el reembolso. No atendemos urgencias ni emergencias: ante una urgencia hay que ir a una guardia. No hacemos cirugías mayores. Atendemos con cita previa.',
     professionals: [
-      { key: 'andrea', name: 'Dra. Andrea Molina', weeklyHours: WEEKDAY_9_18 },
-      { key: 'mateo', name: 'Dr. Mateo Ríos', weeklyHours: MORNING_ONLY },
+      {
+        key: 'andrea',
+        name: 'Dra. Andrea Molina',
+        specialty: 'Medicina interna y geriatría',
+        weeklyHours: WEEKDAY_9_18,
+      },
+      {
+        key: 'mateo',
+        name: 'Dr. Mateo Ríos',
+        specialty: 'Pediatría',
+        weeklyHours: MORNING_ONLY,
+      },
       {
         key: 'sebastian',
         name: 'Dr. Sebastián Torrico',
@@ -871,6 +934,11 @@ const FIXTURES: SeedFixture[] = [
           'chequeo',
           'medico general',
         ],
+        includes:
+          'Revisión general, control de presión y peso, y revisión de los estudios que traigas.',
+        excludes: 'No incluye estudios de laboratorio ni imágenes.',
+        preparation:
+          'Traer carnet, estudios previos y la lista de medicamentos que tomás. Si te piden análisis de sangre, vení en ayunas de 8 horas.',
         durationMinutes: 30,
         price: '150.00',
         professionalKeys: ['andrea'],
@@ -1289,6 +1357,7 @@ export class SeedUseCase {
       await this.tenantContext.runWithTenant(tenant.id, async () => {
         await this.businessConfigRepository.create({
           slug: fixture.slug,
+          businessDescription: fixture.businessDescription,
           agentName: fixture.agentName,
           tone: AgentTone.WARM,
           businessCategory: fixture.businessCategory,
@@ -1350,6 +1419,8 @@ export class SeedUseCase {
         for (const professional of fixture.professionals) {
           const created = await this.professionalRepository.create({
             name: professional.name,
+            specialty: professional.specialty ?? null,
+            bio: professional.bio ?? null,
             isActive: professional.isActive ?? true,
           });
           professionalIds.set(professional.key, created.id);
@@ -1388,6 +1459,9 @@ export class SeedUseCase {
           const created = await this.serviceRepository.create({
             name: service.name,
             description: service.description ?? null,
+            includes: service.includes ?? null,
+            excludes: service.excludes ?? null,
+            preparation: service.preparation ?? null,
             keywords: service.keywords ?? [],
             durationMinutes: service.durationMinutes,
             currency: Currency.BOB,

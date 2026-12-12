@@ -31,7 +31,7 @@ export class ListBranchesAgentTool implements AgentTool {
       data: branches,
       nextActions: branches.length
         ? [
-            'Preguntar a la clienta en cuál sucursal quiere atenderse.',
+            'Preguntar a la persona en cuál sucursal quiere atenderse.',
             'Cuando elija, llamar a set_branch con el id correspondiente.',
           ]
         : ['Derivar: no hay sucursales activas configuradas.'],

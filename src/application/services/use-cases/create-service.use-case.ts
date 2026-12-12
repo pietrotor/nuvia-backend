@@ -61,6 +61,9 @@ export class CreateServiceUseCase {
     const created = await this.serviceRepository.create({
       ...dto,
       name: dto.name.trim(),
+      includes: dto.includes?.trim() || null,
+      excludes: dto.excludes?.trim() || null,
+      preparation: dto.preparation?.trim() || null,
       currency,
       requiresDeposit,
       depositAmount,

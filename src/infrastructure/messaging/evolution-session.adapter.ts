@@ -156,8 +156,14 @@ export class EvolutionSessionAdapter implements WhatsAppSessionPort {
         base64: false,
         headers: { 'x-webhook-secret': webhookSecret },
         // LABELS_ASSOCIATION lets the owner pause/resume the bot by tagging a chat
-        // from her phone; CONNECTION_UPDATE triggers label provisioning on connect.
-        events: ['MESSAGES_UPSERT', 'CONNECTION_UPDATE', 'LABELS_ASSOCIATION'],
+        // from her phone; CONNECTION_UPDATE triggers label provisioning on connect;
+        // PRESENCE_UPDATE feeds the typing-aware debounce (opt-in per tenant).
+        events: [
+          'MESSAGES_UPSERT',
+          'CONNECTION_UPDATE',
+          'LABELS_ASSOCIATION',
+          'PRESENCE_UPDATE',
+        ],
       },
     });
   }

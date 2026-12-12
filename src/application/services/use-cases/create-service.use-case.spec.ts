@@ -118,4 +118,21 @@ describe('CreateServiceUseCase', () => {
     expect(created.price.display()).toBe('Bs 150');
     expect(businessConfigRepository.findByTenant).not.toHaveBeenCalled();
   });
+
+  it('saves what the agent may tell about the service, trimmed, and blank as null', async () => {
+    await useCase.execute({
+      ...dto,
+      includes: '  Extracción y mascarilla ',
+      excludes: '   ',
+      preparation: 'Venir sin maquillaje',
+    });
+
+    expect(serviceRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        includes: 'Extracción y mascarilla',
+        excludes: null,
+        preparation: 'Venir sin maquillaje',
+      }),
+    );
+  });
 });

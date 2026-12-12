@@ -88,7 +88,10 @@ describe('ReplyToConversationUseCase', () => {
     Pick<ConversationRepository, 'findById' | 'resumeBot' | 'setHandoff'>
   >;
   let messages: jest.Mocked<
-    Pick<MessageRepository, 'recordIfNew' | 'hasReplyTo' | 'findRecent'>
+    Pick<
+      MessageRepository,
+      'recordIfNew' | 'hasReplyTo' | 'findRecent' | 'lastInbound'
+    >
   >;
   let businessConfigs: jest.Mocked<
     Pick<BusinessConfigRepository, 'findByTenant'>
@@ -120,6 +123,7 @@ describe('ReplyToConversationUseCase', () => {
       recordIfNew: jest.fn().mockResolvedValue(buildInbound()),
       hasReplyTo: jest.fn().mockResolvedValue(false),
       findRecent: jest.fn().mockResolvedValue([buildInbound()]),
+      lastInbound: jest.fn().mockResolvedValue(buildInbound()),
     };
     businessConfigs = {
       findByTenant: jest.fn().mockResolvedValue(buildConfig()),
@@ -137,6 +141,7 @@ describe('ReplyToConversationUseCase', () => {
         text: 'Claro, ¿en qué te ayudo?',
         promptFingerprint: 'rev1.esthetics.abcd1234',
         followUps: [],
+        committedMutation: false,
       }),
     };
     sendDepositQr = {
@@ -195,12 +200,54 @@ describe('ReplyToConversationUseCase', () => {
       buildInbound(),
       buildInbound({ id: 'm-in-2', providerMessageId: 'wamid.in.2' }),
     ]);
+    messages.lastInbound.mockResolvedValue(
+      buildInbound({ id: 'm-in-2', providerMessageId: 'wamid.in.2' }),
+    );
 
     await useCase.execute(input);
 
     expect(orchestrator.respond).not.toHaveBeenCalled();
     expect(messaging.sendText).not.toHaveBeenCalled();
     expect(messaging.markAsRead).not.toHaveBeenCalled();
+  });
+
+  it('aborts before sending when a newer inbound lands after the LLM', async () => {
+    orchestrator.respond.mockResolvedValue({
+      text: 'Respuesta al hola',
+      promptFingerprint: 'rev1.esthetics.abcd1234',
+      followUps: [],
+      committedMutation: false,
+    });
+    messages.lastInbound
+      .mockResolvedValueOnce(buildInbound())
+      .mockResolvedValueOnce(buildInbound())
+      .mockResolvedValue(
+        buildInbound({ id: 'm-in-2', providerMessageId: 'wamid.in.2' }),
+      );
+
+    await useCase.execute(input);
+
+    expect(orchestrator.respond).toHaveBeenCalled();
+    expect(messaging.sendText).not.toHaveBeenCalled();
+  });
+
+  it('still sends when a mutation committed even if a newer inbound arrived', async () => {
+    orchestrator.respond.mockResolvedValue({
+      text: 'Listo, te agendé el viernes a las 16:00.',
+      promptFingerprint: 'rev1.esthetics.abcd1234',
+      followUps: [],
+      committedMutation: true,
+    });
+    messages.lastInbound
+      .mockResolvedValueOnce(buildInbound())
+      .mockResolvedValueOnce(buildInbound())
+      .mockResolvedValue(
+        buildInbound({ id: 'm-in-2', providerMessageId: 'wamid.in.2' }),
+      );
+
+    await useCase.execute(input);
+
+    expect(messaging.sendText).toHaveBeenCalled();
   });
 
   it('runs the agent for a receipt image with a caption', async () => {
@@ -211,6 +258,7 @@ describe('ReplyToConversationUseCase', () => {
       content: 'Este es para el viernes',
     });
     messages.findRecent.mockResolvedValue([image]);
+    messages.lastInbound.mockResolvedValue(image);
 
     await useCase.execute({ ...input, providerMessageId: 'wamid.image' });
 
@@ -233,6 +281,7 @@ describe('ReplyToConversationUseCase', () => {
       content: null,
     });
     messages.findRecent.mockResolvedValue([text, image]);
+    messages.lastInbound.mockResolvedValue(image);
 
     await useCase.execute({ ...input, providerMessageId: 'wamid.image' });
 
@@ -449,6 +498,7 @@ describe('ReplyToConversationUseCase', () => {
       text: 'Listo, te agendé. Te mando el QR de la seña.',
       promptFingerprint: 'rev1.esthetics.abcd1234',
       followUps: [{ kind: 'deposit_qr', appointmentId: 'ap1' }],
+      committedMutation: true,
     });
 
     await useCase.execute(input);
@@ -470,6 +520,7 @@ describe('ReplyToConversationUseCase', () => {
       text: 'Listo, te agendé.',
       promptFingerprint: 'rev1.esthetics.abcd1234',
       followUps: [{ kind: 'deposit_qr', appointmentId: 'ap1' }],
+      committedMutation: true,
     });
     sendDepositQr.execute.mockRejectedValue(new Error('storage down'));
 

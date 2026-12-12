@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, isNull } from 'drizzle-orm';
 
 import {
   CreateUserData,
@@ -54,6 +54,48 @@ export class DrizzleUserRepository
         .returning();
 
       return UserMapper.toDomain(created);
+    } catch (error) {
+      throw DatabaseErrorTranslator.toDomain(error);
+    }
+  }
+
+  async updatePasswordUnscoped(
+    id: string,
+    password: string,
+  ): Promise<User | null> {
+    try {
+      const [updated] = await this.drizzle.db
+        .update(users)
+        .set({ password, passwordChangedAt: new Date() })
+        .where(eq(users.id, id))
+        .returning();
+
+      return updated ? UserMapper.toDomain(updated) : null;
+    } catch (error) {
+      throw DatabaseErrorTranslator.toDomain(error);
+    }
+  }
+
+  async updateOwnAccount(
+    id: string,
+    tenantId: string | null,
+    data: Pick<UpdateUserData, 'name' | 'phone' | 'password'>,
+  ): Promise<User | null> {
+    try {
+      const [updated] = await this.drizzle.db
+        .update(users)
+        .set(data)
+        .where(
+          and(
+            eq(users.id, id),
+            tenantId === null
+              ? isNull(users.tenantId)
+              : eq(users.tenantId, tenantId),
+          ),
+        )
+        .returning();
+
+      return updated ? UserMapper.toDomain(updated) : null;
     } catch (error) {
       throw DatabaseErrorTranslator.toDomain(error);
     }

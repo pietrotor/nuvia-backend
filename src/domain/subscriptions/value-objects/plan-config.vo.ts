@@ -13,6 +13,7 @@ export enum PlanFeature {
   SESSION_PACKAGES = 'sessionPackages',
   REMINDERS = 'reminders',
   REPORTS = 'reports',
+  CALENDAR_SYNC = 'calendarSync',
 }
 
 export enum PlanQuota {
@@ -36,6 +37,7 @@ export interface PlanFeatures {
   sessionPackages: boolean;
   reminders: boolean;
   reports: boolean;
+  calendarSync: boolean;
 }
 
 export interface PlanConfig {
@@ -68,6 +70,7 @@ export const DEFAULT_PLAN_CONFIG: PlanConfig = {
     sessionPackages: true,
     reminders: true,
     reports: true,
+    calendarSync: true,
   },
 };
 

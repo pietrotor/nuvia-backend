@@ -44,7 +44,7 @@ export class BookAppointmentAgentTool implements AgentTool {
   readonly definition = {
     name: 'book_appointment',
     description:
-      'Agenda un turno luego de que la clienta confirme el resumen (a nombre de quién, servicio, profesional, horario y, si aplica, respuestas). Por defecto el turno es para quien escribe: no hace falta preguntarlo aparte.',
+      'Agenda un turno luego de que la persona confirme el resumen (a nombre de quién, servicio, profesional, horario y, si aplica, respuestas). Por defecto el turno es para quien escribe: no hace falta preguntarlo aparte.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -125,7 +125,7 @@ export class BookAppointmentAgentTool implements AgentTool {
     if (values.confirmedByClient !== true) {
       return {
         status: 'warning',
-        summary: 'Falta confirmación explícita de la clienta.',
+        summary: 'Falta confirmación explícita de la persona.',
         nextActions: ['Pedir confirmación antes de reservar.'],
       };
     }

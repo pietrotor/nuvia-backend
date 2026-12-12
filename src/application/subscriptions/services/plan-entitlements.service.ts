@@ -49,6 +49,7 @@ const FEATURE_LABELS: Record<PlanFeature, string> = {
   [PlanFeature.SESSION_PACKAGES]: 'paquetes de sesiones',
   [PlanFeature.REMINDERS]: 'recordatorios',
   [PlanFeature.REPORTS]: 'reportes',
+  [PlanFeature.CALENDAR_SYNC]: 'sincronización con Google Calendar',
 };
 
 // Without a subscription nothing is granted: zero caps, every feature off, and
@@ -67,6 +68,7 @@ const LOCKED_PLAN_CONFIG: PlanConfig = {
     sessionPackages: false,
     reminders: false,
     reports: false,
+    calendarSync: false,
   },
 };
 

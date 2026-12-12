@@ -105,6 +105,7 @@ export class CreateTenantUseCase {
       async () => {
         await this.businessConfigRepository.create({
           slug,
+          businessDescription: null,
           agentName: 'Vale',
           tone: AgentTone.WARM,
           businessCategory: dto.businessCategory,

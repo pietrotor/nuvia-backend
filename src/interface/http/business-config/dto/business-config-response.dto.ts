@@ -50,6 +50,13 @@ export class BusinessConfigResponseDto {
   @ApiProperty({ nullable: true })
   whatsappPhone: string | null;
 
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'What the business does and does not do, in the owner prose',
+  })
+  businessDescription: string | null;
+
   @ApiProperty({ type: Object })
   bookingPolicy: BookingPolicy;
 
@@ -77,6 +84,7 @@ export class BusinessConfigResponseDto {
       countryCode: config.countryCode,
       logoUrl: config.logoUrl,
       whatsappPhone: config.whatsappPhone,
+      businessDescription: config.businessDescription,
       bookingPolicy: config.bookingPolicy,
       agentPolicy: config.agentPolicy,
       clientReminderPolicy: config.clientReminderPolicy,

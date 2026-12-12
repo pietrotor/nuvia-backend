@@ -169,14 +169,14 @@ cd eduno-design-system && pnpm install && pnpm build && pnpm pack
 
 Or publish the package to npm and point `package.json` at that version.
 
-SPA fallback is in `vercel.json`. Custom domain: `nuvi.lat` + `www`.
+SPA fallback is in `vercel.json`. Custom domain: `app.nuvi.lat` (panel), plus `nuvi.lat` and `www`.
 
 `CORS_ORIGINS` on the API must include those origins or the browser will block login.
 
 ## Checks after first deploy or a release
 
 - `curl -fsS https://api.nuvi.lat/api/v1/health`
-- Login at `https://nuvi.lat/login`
+- Login at `https://app.nuvi.lat/login`
 - Connect WhatsApp from Settings (QR). Evolution is not exposed on the public internet; the API talks to it on the Docker network (`http://evolution-api:8080`). Webhooks use `WEBHOOK_PUBLIC_URL=http://api:3010/api/v1/webhooks/whatsapp` (overridden in Compose).
 
 ## Backups

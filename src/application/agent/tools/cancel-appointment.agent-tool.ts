@@ -13,14 +13,14 @@ export class CancelAppointmentAgentTool implements AgentTool {
   readonly definition = {
     name: 'cancel_appointment',
     description:
-      'Cancela una cita de la clienta, tras confirmación explícita de que quiere cancelarla.',
+      'Cancela una cita de la persona, tras confirmación explícita de que quiere cancelarla.',
     parameters: {
       type: 'object',
       additionalProperties: false,
       required: ['appointmentId', 'confirmedByClient'],
       properties: {
         appointmentId: { type: 'string' },
-        reason: { type: 'string', description: 'Motivo que dio la clienta' },
+        reason: { type: 'string', description: 'Motivo que dio la persona' },
         confirmedByClient: {
           type: 'boolean',
           description: 'Debe ser true solo tras confirmación explícita',

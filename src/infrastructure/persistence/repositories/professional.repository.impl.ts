@@ -28,6 +28,8 @@ export class DrizzleProfessionalRepository
     try {
       const [created] = await this.insertInto(professionals, {
         name: data.name,
+        specialty: data.specialty,
+        bio: data.bio,
         isActive: data.isActive ?? true,
       });
       return ProfessionalMapper.toDomain(created);

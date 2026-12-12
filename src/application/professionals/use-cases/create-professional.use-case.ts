@@ -43,6 +43,8 @@ export class CreateProfessionalUseCase {
 
     const created = await this.professionalRepository.create({
       name: dto.name.trim(),
+      specialty: dto.specialty?.trim() || null,
+      bio: dto.bio?.trim() || null,
       isActive: dto.isActive,
     });
 

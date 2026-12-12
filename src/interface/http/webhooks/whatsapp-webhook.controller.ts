@@ -18,6 +18,10 @@ import {
   BUSINESS_CONFIG_REPOSITORY,
   BusinessConfigRepository,
 } from '@domain/business-config/repositories/business-config.repository';
+import {
+  TYPING_SIGNAL_PORT,
+  TypingSignalPort,
+} from '@domain/messaging/ports/typing-signal.port';
 import { EvolutionWebhookParser } from '@infrastructure/messaging/evolution-webhook.parser';
 import {
   APPOINTMENT_NOTIFICATIONS_QUEUE,
@@ -48,6 +52,8 @@ export class WhatsAppWebhookController {
     @InjectQueue(APPOINTMENT_NOTIFICATIONS_QUEUE)
     private readonly notificationQueue: Queue<NotificationStatusJob>,
     private readonly parser: EvolutionWebhookParser,
+    @Inject(TYPING_SIGNAL_PORT)
+    private readonly typingSignals: TypingSignalPort,
   ) {}
 
   @Post()
@@ -100,6 +106,15 @@ export class WhatsAppWebhookController {
       return { accepted: true };
     }
 
+    // Presence stays on the request path on purpose: one Redis SET, no BullMQ job
+    // per keystroke. Opt-in so tenants that never use it pay zero Redis traffic.
+    if (event === 'PRESENCE_UPDATE') {
+      if (config.agentPolicy?.typingAwareDebounce === true) {
+        await this.recordPresence(config.tenantId, payload);
+      }
+      return { accepted: true };
+    }
+
     if (event !== 'MESSAGES_UPSERT') {
       return { accepted: true };
     }
@@ -119,6 +134,25 @@ export class WhatsAppWebhookController {
     );
 
     return { accepted: true };
+  }
+
+  private async recordPresence(
+    tenantId: string,
+    payload: Record<string, unknown>,
+  ): Promise<void> {
+    const update = this.parser.parsePresenceUpdate(payload);
+    if (!update) return;
+    if (update.presence === 'composing' || update.presence === 'recording') {
+      await this.typingSignals.markComposing({
+        tenantId,
+        clientPhoneE164: update.clientPhoneE164,
+      });
+      return;
+    }
+    await this.typingSignals.markPaused({
+      tenantId,
+      clientPhoneE164: update.clientPhoneE164,
+    });
   }
 
   private async enqueueStatusUpdates(

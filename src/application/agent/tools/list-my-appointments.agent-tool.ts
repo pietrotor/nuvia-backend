@@ -13,7 +13,7 @@ export class ListMyAppointmentsAgentTool implements AgentTool {
   readonly definition = {
     name: 'list_my_appointments',
     description:
-      'Lista las próximas citas activas de la clienta de esta conversación. Usalo antes de reagendar o cancelar.',
+      'Lista las próximas citas activas de la persona de esta conversación. Usalo antes de reagendar o cancelar.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -75,7 +75,7 @@ export class ListMyAppointmentsAgentTool implements AgentTool {
         status: view.appointment.status,
       })),
       nextActions: appointments.length
-        ? ['Confirmar con la clienta cuál cita quiere cambiar.']
+        ? ['Confirmar con la persona cuál cita quiere cambiar.']
         : ['Avisar que no hay citas próximas registradas.'],
     };
   }

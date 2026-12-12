@@ -36,6 +36,7 @@ con owner y staff (`Secreta123`) y solo funciona fuera de producción.
   (`BookAppointmentUseCase`, etc.) — no duplican SQL.
 - **WhatsApp:** Evolution API solo vía `MessagingPort` / `WhatsAppSessionPort` en
   `infrastructure/messaging/`.
+- **Google Calendar:** copia unidireccional Nuvi → Google por profesional (`calendar-sync`). Los use cases de citas solo llaman `CalendarSyncPublisher.requestSync` dentro de su transacción; Google se toca únicamente en el worker (`CalendarSyncProcessor`), nunca en el camino del agente. El refresh token se guarda cifrado y no sale por la API. El callback OAuth es público: el tenant viene del `state` de un solo uso, no del request.
 - **Async:** webhooks ACK inmediato → cola; jobs con `tenantContext.runWithTenant`.
 - **Tiempo real:** los use cases que mutan agenda llaman `AgendaEventPublisher.changed()` justo donde ya
   llaman `AuditRecorder` — el publish es best-effort y jamás hace fallar la mutación. Va por
@@ -75,15 +76,20 @@ request, repositorios scoped. Y los cuatro puertos de infraestructura con sus ad
 | E1 config | `business-config` (incluida la moneda del negocio), `services`, `professionals`, `schedule-blocks` con CRUD; falta subir logo |
 | E2 agente | Orquestador + registry; tools de catálogo, FAQ, disponibilidad, reservar, reagendar, cancelar, listar citas de la clienta y handoff. System prompt por capas según el rubro. Faltan tools de seña y saldo de paquete |
 | E3 panel | Disponibilidad, agenda por rango de fechas (calendario), reservar, reagendar, cancelar, atendida, plantón, bandeja de conversaciones con pausar / reactivar / responder como persona (responder pausa al agente) |
+| Google Calendar por profesional | `calendar-sync`: conectar / desconectar desde la ficha del profesional, sync de crear / mover / cancelar, backfill de 90 días al conectar; detrás de `PlanFeature.CALENDAR_SYNC`. Falta probarlo con una cuenta real de Google y cargar las variables `GOOGLE_*` / `CALENDAR_CREDENTIALS_KEY` en el servidor |
 | E4 señas, E5 paquetes, E6 recordatorios, E7 ficha, E8 reportes, E9 página pública | Sin empezar |
 | E10 suscripción | Parcial: planes + suscripciones por tenant, cuotas de respuestas de IA (derivadas de `messages`), topes de capacidad al crear, corte suave del agente, `GET /subscriptions/me` y API de superadmin. Falta cobro manual con QR |
 
 El **system prompt se compone por capas** y no se escribe suelto en ningún servicio: plataforma
 (no negociable) → canal → rubro (`BusinessConfig.businessCategory`) → voz del negocio
-(`agentPolicy.emojiPolicy` y `businessNotes`) → guarda de precedencia, más un bloque volátil aparte con
+(`agentPolicy.emojiPolicy` y `BusinessConfig.businessDescription`) → guarda de precedencia, más un bloque volátil aparte con
 la fecha. El texto vive en `infrastructure/agent/prompts/` detrás de `PromptCatalogPort`, lo arma
 `SystemPromptBuilder` (dominio puro) y lo cablea `AgentPromptComposer`. Cada respuesta del agente guarda
-en `messages.prompt_fingerprint` qué prompt la produjo. Sumar un rubro = valor de enum + léxico +
+en `messages.prompt_fingerprint` qué prompt la produjo. Todo texto libre que escribe la dueña (descripción
+del negocio, FAQ, detalles de servicio, especialidad y presentación de profesional, palabras clave,
+preguntas de reserva) se guarda tal cual y se neutraliza con `sanitizeOwnerText` **al componer**, nunca
+al guardar. Los detalles de un servicio no están en el prompt: el agente los pide con
+`get_service_details`. Sumar un rubro = valor de enum + léxico +
 fragmentos, sin tocar el composer. El rubro lo asigna **soporte**, no la dueña.
 
 El handoff marca la conversación (`botPaused` + `handoffReason` + `botPausedAt`) y la bandeja la

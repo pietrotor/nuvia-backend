@@ -4,10 +4,16 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
 
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERN,
+} from '@application/common/dto/password.constraints';
 import { Role } from '@domain/users/value-objects/role.vo';
 
 const TENANT_ROLES = [Role.OWNER, Role.STAFF];
@@ -24,7 +30,9 @@ export class CreateUserDto {
 
   @ApiProperty({ example: 'Secreta123' })
   @IsString()
-  @MinLength(8)
+  @MinLength(PASSWORD_MIN_LENGTH)
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  @Matches(PASSWORD_PATTERN)
   password: string;
 
   @ApiProperty({ enum: TENANT_ROLES, example: Role.STAFF })

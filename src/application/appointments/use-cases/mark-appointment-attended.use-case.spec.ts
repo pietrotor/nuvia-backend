@@ -32,6 +32,7 @@ describe('MarkAppointmentAttendedUseCase', () => {
     Pick<AppointmentRepository, 'findById' | 'save'>
   >;
   let useCase: MarkAppointmentAttendedUseCase;
+  let calendarSync: { requestSync: jest.Mock };
 
   beforeEach(() => {
     appointmentRepository = {
@@ -40,12 +41,14 @@ describe('MarkAppointmentAttendedUseCase', () => {
         .mockResolvedValue(appointment(AppointmentStatus.CONFIRMED)),
       save: jest.fn((attended: Appointment) => Promise.resolve(attended)),
     };
+    calendarSync = { requestSync: jest.fn().mockResolvedValue(undefined) };
     useCase = new MarkAppointmentAttendedUseCase(
       appointmentRepository as unknown as AppointmentRepository,
       { record: jest.fn() } as unknown as AuditRecorder,
       { changed: jest.fn() } as unknown as AgendaEventPublisher,
       { recordAttended: jest.fn().mockResolvedValue(undefined) } as never,
       { run: (fn: () => Promise<unknown>) => fn() } as never,
+      calendarSync as never,
     );
   });
 
@@ -53,6 +56,12 @@ describe('MarkAppointmentAttendedUseCase', () => {
     const result = await useCase.execute('a1');
 
     expect(result.status).toBe(AppointmentStatus.ATTENDED);
+  });
+
+  it('asks for a calendar sync of the attended appointment', async () => {
+    const result = await useCase.execute('a1');
+
+    expect(calendarSync.requestSync).toHaveBeenCalledWith(result);
   });
 
   it('does not mark as attended an appointment whose deposit is unverified', async () => {

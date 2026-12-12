@@ -41,8 +41,12 @@ Arquitectura: [docs/architecture.md](../../../docs/architecture.md) §9.
    jitter, y ningún envío puede caer siempre en el mismo valor de borde.
 5. **Visto solo si contestás.** `markAsRead` va en el camino del agente; una conversación en
    handoff no se marca leída, porque la dueña todavía no la leyó.
-6. **Debounce:** el inbound persiste apenas llega y el `reply` sale diferido; una ráfaga la
-   contesta el job de la última. No vuelvas a contestar mensaje por mensaje.
+6. **Debounce:** el inbound persiste apenas llega y el `reply` sale diferido con ventana
+   adaptativa (`replyDebounceMs` según completitud / ráfaga / circadiano / `replyPacing`).
+   El turno es interrumpible (`stillCurrentTurn` + lock Redis por conversación): una ráfaga
+   la contesta el job de la última, salvo que el turn activo ya haya commiteado una mutación.
+   No vuelvas a contestar mensaje por mensaje. Opt-in `typingAwareDebounce` extiende con
+   `PRESENCE_UPDATE` (ver R9 del doc: no cubre el primer mensaje frío).
 7. **Circuit breaker 463:** ante `MessageUpdate=ERROR` / log 463 / timelock → **no** reintentar
    en loop; pausar outbound del tenant (o al menos contactos nuevos). WA Web no reintenta 463.
 8. **Baileys ≥ rc14** con `tc-token-utils` en `docker/evolution/Dockerfile`. No volver a `rc.9`.

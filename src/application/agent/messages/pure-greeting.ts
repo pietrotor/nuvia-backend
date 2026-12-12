@@ -1,11 +1,7 @@
-// Pure greeting only: "hola", "buenas tardes", with optional punctuation/emoji.
-// Compound messages ("hola, quiero manicure") must keep going to the LLM.
-const PURE_GREETING =
-  /^\s*(hola|holi|holaa+|buen[oa]s(?:\s+(?:d[ií]as|tardes|noches))?|buen d[ií]a|hey|hi|hello)(?:\s*[!.🙂😊👋]*)?\s*$/iu;
+import { isPureGreeting as domainIsPureGreeting } from '@domain/conversations/services/message-completeness';
 
 export function isPureGreeting(text: string | null | undefined): boolean {
-  if (!text) return false;
-  return PURE_GREETING.test(text.normalize('NFC'));
+  return domainIsPureGreeting(text);
 }
 
 export function greetingReply(agentName: string): string {

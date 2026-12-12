@@ -67,6 +67,7 @@ export class AgentTraceSummaryResponseDto {
       'skipped_paused',
       'skipped_quota',
       'skipped_superseded',
+      'aborted_superseded',
       'skipped_non_text',
       'short_circuit_greeting',
     ],
