@@ -17,16 +17,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: yarn
+          cache: pnpm
 
-      - run: yarn install --frozen-lockfile
-      - run: yarn lint:check
-      - run: yarn typecheck
-      - run: yarn test
-      - run: yarn build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
 
   # Runs the real HTTP stack against Postgres: this is where a tenant reading another
   # tenant's data, or a data migration that loses a column, shows up. Unit tests with
@@ -89,14 +91,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: yarn
+          cache: pnpm
 
-      - run: yarn install --frozen-lockfile
-      - run: yarn db:migrate
-      - run: yarn test:e2e
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - run: pnpm test:e2e
 
   deploy:
     name: Deploy to droplet

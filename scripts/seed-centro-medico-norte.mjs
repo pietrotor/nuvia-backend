@@ -3,7 +3,7 @@
 // trial subscription, validation and audit all apply) when it is missing, and fills the
 // catalog only if the tenant has no professionals yet.
 //
-//   yarn seed:norte
+//   pnpm seed:norte
 //
 // API_URL        base URL of the API (default http://localhost:3010/api/v1)
 // SUPPORT_EMAIL / SUPPORT_PASSWORD  superadmin used to create the tenant

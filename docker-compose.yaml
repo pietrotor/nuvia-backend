@@ -61,7 +61,7 @@ services:
       - evolution_instances:/evolution/instances
 
   # Perfil `stack`: corre la API dentro de la red de Docker para que Evolution
-  # pueda entregar webhooks. Para desarrollo local sin contenedor: yarn start:dev.
+  # pueda entregar webhooks. Para desarrollo local sin contenedor: pnpm start:dev.
   api:
     build:
       context: .
@@ -77,7 +77,7 @@ services:
       - '3010:3010'
     container_name: nuvia_api
     working_dir: /app
-    command: yarn start:dev
+    command: pnpm start:dev
     env_file:
       - .env
     environment:

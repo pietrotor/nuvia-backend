@@ -1,6 +1,6 @@
 FROM node:22-bookworm-slim AS builder
 
-RUN corepack enable && corepack prepare yarn@1.22.22 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.10 --activate
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ \
@@ -8,15 +8,15 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 COPY . .
-RUN yarn build
+RUN pnpm build
 
 FROM node:22-bookworm-slim AS runtime
 
-RUN corepack enable && corepack prepare yarn@1.22.22 --activate
+RUN corepack enable && corepack prepare pnpm@10.34.10 --activate
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa \

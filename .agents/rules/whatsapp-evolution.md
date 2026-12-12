@@ -52,7 +52,7 @@ Arquitectura: [docs/architecture.md](../../../docs/architecture.md) §9.
 8. **Baileys ≥ rc14** con `tc-token-utils` en `docker/evolution/Dockerfile`. No volver a `rc.9`.
 9. **Webhook en Docker:** `http://api:3010/...` (perfil `stack`). No asumir
    `host.docker.internal` desde WSL.
-10. **Un consumer** de cola: no `yarn start:dev` + `nuvia_api` a la vez.
+10. **Un consumer** de cola: no `pnpm start:dev` + `nuvia_api` a la vez.
 11. **Handoff / `botPaused`** se respetan.
 12. **Probes** (`scripts/dev/whatsapp-*`): dev-only, una sonda, off durante restricción.
 13. **Nunca inventes un destinatario.** `POST /webhooks/whatsapp` con `MESSAGES_UPSERT` no es

@@ -1,7 +1,7 @@
 # AGENTS.md — nuvia-backend
 
 API REST de Nuvi: NestJS 11 + PostgreSQL + Drizzle ORM, **modular monolith** con Clean Architecture Lite.
-Package manager: **yarn**.
+Package manager: **pnpm** (version pinned in `package.json`)..
 
 Antes de escribir código:
 
@@ -13,16 +13,16 @@ Antes de escribir código:
 ## Comandos
 
 ```bash
-yarn install
+pnpm install
 docker-compose up -d          # Postgres local (+ Redis / Evolution cuando estén en el compose)
-yarn start:dev                # dev con hot reload
-yarn lint                     # eslint --fix, correr antes de terminar cualquier tarea
-yarn typecheck                # tsc --noEmit (src + test)
-yarn test                     # unit, sin base de datos
-yarn test:e2e                 # e2e, corre el seed: borra los datos locales
-yarn db:generate              # genera migración desde el schema de Drizzle
-yarn db:migrate               # aplica migraciones
-yarn db:studio
+pnpm start:dev                # dev con hot reload
+pnpm lint                     # eslint --fix, correr antes de terminar cualquier tarea
+pnpm typecheck                # tsc --noEmit (src + test)
+pnpm test                     # unit, sin base de datos
+pnpm test:e2e                 # e2e, corre el seed: borra los datos locales
+pnpm db:generate              # genera migración desde el schema de Drizzle
+pnpm db:migrate               # aplica migraciones
+pnpm db:studio
 ```
 
 API con prefijo `/api/v1`. Swagger en `/api/v1/swagger`. `POST /api/v1/seed` recrea tenants de prueba
@@ -104,7 +104,7 @@ puente + LLM). **Todavía no avisa a la dueña por WhatsApp**. `Message` no guar
 |---|---|
 | `test/multi-tenancy.e2e-spec.ts` no cubre citas ni conversaciones, y correrlo llama a `POST /seed`, que borra tenants y `business_configs` — se pierde la instancia de Evolution vinculada | El aislamiento de los endpoints nuevos no está verificado y el e2e no se puede correr sobre la base de desarrollo |
 | `POST /conversations/:id/messages` responde 500 si el mensaje ya estaba registrado, después de haberlo enviado | La dueña ve error, reenvía y la clienta recibe el mensaje dos veces |
-| `0006_configurable_currency.sql` está escrito a mano y no tiene snapshot: `drizzle-kit` necesita una terminal interactiva para resolver el rename de `price_bs` → `price` | El próximo `yarn db:generate` va a querer re-emitir el enum `currency` y los renames; hay que correrlo en una terminal real, responder "rename", y quedarse con el snapshot descartando el SQL duplicado |
+| `0006_configurable_currency.sql` está escrito a mano y no tiene snapshot: `drizzle-kit` necesita una terminal interactiva para resolver el rename de `price_bs` → `price` | El próximo `pnpm db:generate` va a querer re-emitir el enum `currency` y los renames; hay que correrlo en una terminal real, responder "rename", y quedarse con el snapshot descartando el SQL duplicado |
 
 `appointments_no_active_overlap` (constraint `EXCLUDE` con `tstzrange`) vive solo en
 `drizzle/migrations/0002_harden_booking_constraints.sql`: Drizzle no sabe declarar `EXCLUDE` en el

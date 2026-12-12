@@ -59,8 +59,8 @@ Los 8 flujos end-to-end del PRD (sección 5) son los casos de prueba de aceptaci
 ## Setup
 
 ```bash
-yarn test                          # unit, sin base de datos
-yarn test:e2e                      # e2e, necesita el Postgres de docker-compose
+pnpm test                          # unit, sin base de datos
+pnpm test:e2e                      # e2e, necesita el Postgres de docker-compose
 ```
 
 El `moduleNameMapper` de los path aliases (`@domain/*`, etc.) está en dos lugares: el bloque `jest` de
